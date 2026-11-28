@@ -42,7 +42,7 @@ engine/camera.js    kamera, takakamera oletuksena, vaihto
 engine/pose.js      MediaPipe, pisteiden pehmennys
 engine/calibrate.js kalibrointi
 engine/motion.js    hyppy, kyykky, sivuaskel, juoksu, kädet, eleet
-engine/avatar.js    hahmo
+engine/avatar.js    hahmo (lataa valitun hahmon assets/-kansiosta)
 engine/simulator.js näppäimistöllä ohjattava testipelaaja (?sim=1)
 engine/debug.js     Mittarit-näkymä
 engine/ui.js        elevalikko, tauko, ajastin, yhteenveto   (vaihe 2)
@@ -52,6 +52,9 @@ games/runner.js     Juoksija
 games/fruit.js      Hedelmäsamurai
 games/wall.js       Seinä tulee
 games/goalie.js     Maalivahti
+assets/koira.glb    hahmo: Koira
+assets/nalle.glb    hahmo: Nappinalle
+tyokalut/           hahmojen Blender-skriptit ja lähdetiedostot, ei osa peliä
 ```
 
 ### Keskeiset tekniset valinnat
@@ -176,11 +179,28 @@ Hahmo juoksee kolmikaistaista polkua eteenpäin, kuvattuna takaapäin.
 Tavoite on näyttävä, "mehukas" peli, jossa jokainen osuma tuntuu palkitsevalta. Näyttävyys tulee efekteistä ja animaatiosta.
 
 - **Tyyli**: kirkkaat värit, pyöreät muodot, hehku. Yhtenäinen väripaletti per teemamaailma.
-- **Hahmo**: ilmeikäs, venymis- ja litistymisanimaatio hypyissä.
+- **Hahmo**: ilmeikäs, venymis- ja litistymisanimaatio hypyissä. Katso osio "Hahmot".
 - **Efektit**: mehuroiskeet, kipinät timanteista, pienet ruudun täräh­dykset, pistemäärät lentävät osumakohdasta, konfetti ennätyksestä.
 - **Syvyys**: aito 3D-perspektiivi, valaistus ja varjot. Kaukana olevat kohteet häivytetään sumuun, mikä myös keventää piirtoa.
 - **Lisägrafiikka** vapaista CC0-paketeista (esim. Kenney).
 - **Automaattinen laatutaso**: jos ruudunpäivitys putoaa, efektejä vähennetään automaattisesti.
+
+## Hahmot
+
+Lapsi valitsee hahmon itse. Hahmoja on kaksi:
+
+| Hahmo | Tiedosto | Tehty |
+| --- | --- | --- |
+| Koira | assets/koira.glb | Samin Blender-malli (tyokalut/koirahahmo_lahde.glb), korjattu skriptillä tyokalut/koira_luuranko.py |
+| Nappinalle | assets/nalle.glb | Rakennettu mallikuvan (tyokalut/nappinalle_kuva.jpg) mukaan skriptillä tyokalut/nalle_malli.py |
+
+- **Sama luuranko kaikilla**: 21 luuta samoilla nimillä (tyokalut/yhteiset.py). Peli liikuttaa luita, joten uusi hahmo toimii ilman koodimuutoksia, kunhan se tehdään samalla luurangolla.
+- **Luiden puolet ovat hahmon omat**: _O = hahmon oikea, _V = vasen.
+- **Oikea = punainen, vasen = sininen** myös hahmossa: koiralla hanskat ja kengät, nallella tassut ja kengät.
+- **Mittakaava**: hahmot ovat noin 2,1 yksikköä korkeita, jotta sama kameran sijoittelu sopii kaikille.
+- **Kädet ylettyvät pään yli**, kun ne nostetaan suoraan ylös.
+- **Valinta**: vaiheessa 1b testikentässä osoitteella `?hahmo=nalle`, vaiheessa 2 aloitusvalikossa eleellä. Valinta muistetaan selaimessa.
+- Hahmo muutetaan ajamalla skripti uudelleen Blenderissä (ohje skriptin alussa).
 
 ## Oikea ja vasen
 
@@ -206,8 +226,8 @@ Jokainen vaihe aloitetaan erikseen ja pysähdytään sen jälkeen.
 | Vaihe | Sisältö | Valmis kun |
 | --- | --- | --- |
 | 1. Moottori | Kamera, MediaPipe, pehmennys, kalibrointi, liikkeiden tunnistus, debug-näkymä, config.js | Hyppy, kyykky ja sivuaskel tunnistuvat 9/10 yrityksestä. Juoksu ei sekoitu hyppyyn. |
-| 1b. 3D-testikenttä | three.js, 3D-hahmo takaapäin, kamera ja kaistat lattiassa, mallin automaattinen valinta (Lite/Full) | Toimii S23:lla ja iPhone 17:llä HDMI:n kautta: tunnistus vähintään 20 fps ja piirto sujuva samaan aikaan. Hahmo matkii lasta viiveettä. |
-| 2. Käyttöliittymä | Aloitus, elevalikko, tauko, ajastin, elämät ja jatkaminen, combo, äänet, puhutut ohjeet, visuaalinen tyyli ja efektit, yhteenveto, ennätykset, asetukset | Valikossa liikutaan pelkällä kädellä 3 m päästä. |
+| 1b. 3D-testikenttä | three.js, 3D-hahmo takaapäin (Koira tai Nappinalle, luut liikkuvat lapsen mukaan), kamera ja kaistat lattiassa, mallin automaattinen valinta (Lite/Full) | Toimii S23:lla ja iPhone 17:llä HDMI:n kautta: tunnistus vähintään 20 fps ja piirto sujuva samaan aikaan. Hahmo matkii lasta viiveettä. |
+| 2. Käyttöliittymä | Aloitus, hahmon valinta, elevalikko, tauko, ajastin, elämät ja jatkaminen, combo, äänet, puhutut ohjeet, visuaalinen tyyli ja efektit, yhteenveto, ennätykset, asetukset | Valikossa liikutaan pelkällä kädellä 3 m päästä. |
 | 3. Hedelmäsamurai | Peli, pommit, kultainen hedelmä | Lapsi pelaa kierroksen läpi ilman aikuisen apua. |
 | 4. Seinä tulee | Peli, asentojen vertailu, 6 asentoa | Jokainen asento tunnistuu, kun lapsi tekee sen oikein. |
 | 5. Juoksija | Polku, kaistat, esteet, timantit, juoksu- ja automaattitila | Juoksutahti näkyy nopeutena viiveettä. Automaattitila toimii ilman juoksua. |
@@ -215,9 +235,9 @@ Jokainen vaihe aloitetaan erikseen ja pysähdytään sen jälkeen.
 
 Vaiheen 1b jälkeen pidetään testisessio lapsen kanssa ja säädetään config.js:n arvot ennen pelien rakentamista.
 
-### Tilanne 15.11.2026
+### Tilanne 28.11.2026
 
-Vaihe 1 (tunnistus) on toteutettu, ja sen tarkkuus testataan puhelimilla yhdessä vaiheen 1b kanssa. Väliaikainen testikenttä on tehty 2D:nä ennen 3D-päätöstä, ja se korvataan kokonaan vaiheessa 1b. 2D-versiota ei kehitetä eikä testata enää.
+Vaihe 1 (tunnistus) on toteutettu ja testattu puhelimilla. Tunnistus toimi hyvin, parhaiten S23:lla. Vaiheessa 1b mitataan vielä, riittääkö teho, kun 3D-piirto ja tunnistus ovat käynnissä yhtä aikaa. Väliaikainen testikenttä on tehty 2D:nä ennen 3D-päätöstä, ja se korvataan kokonaan vaiheessa 1b. 2D-versiota ei kehitetä eikä testata enää. Kaksi 3D-hahmoa (Koira ja Nappinalle) on tehty valmiiksi luurankoineen 28.11.2026.
 
 - **Säilyy sellaisenaan**: camera.js, pose.js, calibrate.js, motion.js, simulator.js, debug.js, config.js. Nämä tuottavat numeroita, eivät grafiikkaa. (debug.js piirtää Mittarit-näkymän päällyskerroksena, ja se saa jäädä.)
 - **Kirjoitetaan uusiksi**: avatar.js (3D-hahmo takaapäin) ja main.js:n testikenttä.
@@ -227,7 +247,7 @@ Minipelien rajapinta: pelit lukevat `motion.state` (hyppy, kyykky, kaista, juoks
 
 ## Rajaukset ja riskit
 
-**Ei tässä versiossa**: kaksinpeli, verkkoennätykset, käyttäjätilit, hahmon valinta, kameran kuvan tallennus tai lähettäminen.
+**Ei tässä versiossa**: kaksinpeli, verkkoennätykset, käyttäjätilit, kameran kuvan tallennus tai lähettäminen.
 
 | Riski | Vaikutus | Varasuunnitelma |
 | --- | --- | --- |

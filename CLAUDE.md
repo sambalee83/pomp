@@ -29,9 +29,11 @@ Pieniä erillisiä tiedostoja, jotta yhden asian muuttaminen koskee vain yhtä t
 - `main.js`: sovelluksen kulku ja testikenttä.
 - `engine/`: moottori (kamera, tunnistus, kalibrointi, liikkeet, hahmo, simulaattori, Mittarit).
 - `games/`: minipelit, tulevat myöhemmissä vaiheissa.
-- `tyyli/`: vanha 2D-tyyliesittely, ei osa peliä.
+- `assets/`: hahmot (`koira.glb`, `nalle.glb`), sama 21 luun luuranko. Katso MAARITTELY.md "Hahmot".
+- `tyokalut/`: Blender-skriptit, joilla hahmot tehdään (Blender 5.3 asennettu, ajetaan taustalla `blender.exe -b --factory-startup --python ...`). Ei osa peliä.
+- `tyyli/`: tyyliesittely (logo, värit, käyttöliittymä, tehosteet), ei osa peliä. Käytetään mallina vaiheessa 2.
 
-**Tilanne 15.11.2026:** Vaiheen 1 tunnistus on toteutettu (testataan puhelimilla vaiheessa 1b), mutta sen väliaikainen testikenttä on 2D:tä. Seuraavana on vaihe 1b (3D-testikenttä ja suorituskykytesti puhelimilla).
+**Tilanne 28.11.2026:** Vaiheen 1 tunnistus on toteutettu ja testattu puhelimilla (toimi hyvin, parhaiten S23), mutta sen väliaikainen testikenttä on 2D:tä. Kaksi valittavaa 3D-hahmoa (Koira, Nappinalle) on valmiina luurankoineen. Seuraavana on vaihe 1b (3D-testikenttä ja suorituskykytesti puhelimilla).
 - **Säilyvät**: `camera.js`, `pose.js`, `calibrate.js`, `motion.js`, `simulator.js`, `debug.js` ja `config.js`. Ne tuottavat numeroita, eivät grafiikkaa.
 - **Kirjoitetaan uusiksi 3D:ksi**: `avatar.js` (hahmo takaapäin) ja `main.js`:n testikenttä.
 

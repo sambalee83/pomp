@@ -48,7 +48,7 @@
 </style>
 </head>
 <body>
-<canvas id="c" role="img" aria-label="Pomp! – tyylilinjaus. Kuusi diaa: logo, väripaletti ja typografia, hahmo, käyttöliittymä, esimerkkipeli ja tehosteet."></canvas>
+<canvas id="c" role="img" aria-label="Pomp! – tyylilinjaus. Neljä diaa: logo, väripaletti ja typografia, käyttöliittymä ja tehosteet."></canvas>
 <nav id="pisteet" aria-label="Diat"></nav>
 <p id="vihje" class="pieni">Selaa: ← → tai napauta ruudun reunaa</p>
 <p id="auto" class="pieni">Automaattinen vaihto päällä (A)</p>
@@ -57,7 +57,7 @@
 
 <script>
 // Pomp! – tyylilinjaus. Kaikki grafiikka piirretään koodilla (Canvas 2D), ei kuvatiedostoja.
-// Rakenne: 1 apuvälineet · 2 värit · 3 näkymä · 4 piirtoapurit · 5 hiukkaset · 6 hahmo · 7 asennot
+// Rakenne: 1 apuvälineet · 2 värit · 3 näkymä · 4 piirtoapurit · 5 hiukkaset · 6 hanskat ja hyppykaari
 //          8 käyttöliittymän osat · 9 diat · 10 selaus ja pääsilmukka
 (() => {
 'use strict';
@@ -338,64 +338,10 @@ function drawTrail(c, pts, now, life, W, col) { // viiltovana: kapeneva nauha + 
   c.globalAlpha = 1;
 }
 
-// ───────────────────────── 6. Hahmo ─────────────────────────
-// drawCharacter(ctx, pts, unit, state)
-//   pts   = 33 MediaPipe-pistettä ruudun koordinaateissa [{x, y}, …]. Peilikuva: oikea käsi on ruudun oikealla.
-//   unit  = hartialeveys ruudulla. Kaikki paksuudet ja koot ovat sen kerrannaisia.
-//   state = { blink 0–1, mood 0–1 (riemu), oops 0–1 (hups), stretch (pään venytys), bob {x, y} (tupsun heilahdus),
-//             lookX/lookY −1…1, palmExt, noBob, shoeLetters } – kaikki valinnaisia.
-// Käytetyt pisteet: nenä 0, korvat 7/8, hartiat 11/12, kyynärpäät 13/14, ranteet 15/16, lantio 23/24, polvet 25/26, nilkat 27/28.
-const LM = { NOSE: 0, L_EAR: 7, R_EAR: 8, L_SHOULDER: 11, R_SHOULDER: 12, L_ELBOW: 13, R_ELBOW: 14, L_WRIST: 15, R_WRIST: 16,
-  L_HIP: 23, R_HIP: 24, L_KNEE: 25, R_KNEE: 26, L_ANKLE: 27, R_ANKLE: 28 };
-const K = { body: C.kelt, shade: C.keltVarjo, belly: '#FFE9A8', line: C.viiva, R: C.oikea, Rd: C.oikeaVarjo, L: C.vasen, Ld: C.vasenVarjo,
-  cuff: C.kerma, bob: C.minttu, bobD: C.minttuVarjo, mouth: '#8E1838', tongue: '#FF7A93' };
-const ZERO = { x: 0, y: 0 }, HEAD = 1.14, HEAD_UP = 0.2; // pään koko (× hartialeveys) ja keskipiste nenän yläpuolella
-
-function chLimbPath(c, a, b, d) { // pehmeä kaari nivelen kautta (letkuraaja)
-  const mx = (a.x + d.x) / 2, my = (a.y + d.y) / 2;
-  c.beginPath(); c.moveTo(a.x, a.y); c.quadraticCurveTo(b.x + (b.x - mx) * 0.7, b.y + (b.y - my) * 0.7, d.x, d.y);
-}
-function chLimb(c, a, b, d, w, col, hi, ow) {
-  chLimbPath(c, a, b, d);
-  c.strokeStyle = K.line; c.lineWidth = w + ow * 2; c.stroke();
-  c.strokeStyle = col; c.lineWidth = w; c.stroke();
-  if (hi) { c.save(); c.translate(-w * 0.16, -w * 0.16); chLimbPath(c, a, b, d); c.strokeStyle = hi; c.lineWidth = w * 0.26; c.stroke(); c.restore(); }
-}
-function chTorsoQuad(sl, sr, hl, hr, u) { // päärynän kulmapisteet: hartiat kapeammat, lantio leveämpi
-  const smx = (sl.x + sr.x) / 2, smy = (sl.y + sr.y) / 2, hmx = (hl.x + hr.x) / 2, hmy = (hl.y + hr.y) / 2;
-  let ax = hmx - smx, ay = hmy - smy; const al = Math.hypot(ax, ay) || 1; ax /= al; ay /= al;
-  let tx = (sr.x - sl.x) / 2, ty = (sr.y - sl.y) / 2, tl = Math.hypot(tx, ty);
-  let bx = (hr.x - hl.x) / 2, by = (hr.y - hl.y) / 2, bl = Math.hypot(bx, by);
-  if (tl < 0.05 * u) { tx = ay; ty = -ax; tl = 1; }   // sivuttain seisova lapsi: käytä selkärangan normaalia
-  if (bl < 0.05 * u) { bx = ay; by = -ax; bl = 1; }
-  const tw = Math.max(tl * 0.72, 0.3 * u) / tl, bw = Math.max(bl * 1.45, 0.38 * u) / bl, d = 0.06 * u, e = 0.18 * u; // vartalo jatkuu lantion alle
-  const q = [
-    { x: smx - tx * tw + ax * d, y: smy - ty * tw + ay * d }, { x: smx + tx * tw + ax * d, y: smy + ty * tw + ay * d },
-    { x: hmx + bx * bw + ax * e, y: hmy + by * bw + ay * e }, { x: hmx - bx * bw + ax * e, y: hmy - by * bw + ay * e },
-  ];
-  let area = 0;
-  for (let i = 0; i < 4; i++) { const p = q[i], n = q[(i + 1) % 4]; area += p.x * n.y - n.x * p.y; }
-  if (area < 0) q.reverse();   // selkä kameraan päin: pidä kiertosuunta
-  return q;
-}
-function chTorsoPath(c, q, r) { // nelikulmio, jonka kulmat on pyöristetty säteellä r ulospäin
-  c.beginPath();
-  for (let i = 0; i < 4; i++) {
-    const p0 = q[(i + 3) % 4], p1 = q[i], p2 = q[(i + 1) % 4];
-    c.arc(p1.x, p1.y, r, Math.atan2(p1.y - p0.y, p1.x - p0.x) - PI / 2, Math.atan2(p2.y - p1.y, p2.x - p1.x) - PI / 2);
-  }
-  c.closePath();
-}
-function chShoe(c, knee, ankle, side, u, col, dark, ch, ow, letters) {
-  let dx = ankle.x - knee.x, dy = ankle.y - knee.y; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
-  const ang = clamp(Math.atan2(-dx, dy), -1.2, 1.2) * 0.5, rx = 0.4 * u, ry = 0.235 * u; // kenkä kääntyy puoliksi säären mukana
-  c.save(); c.translate(ankle.x + dx * 0.1 * u + side * 0.07 * u, ankle.y + dy * 0.1 * u); c.rotate(ang);
-  const p = () => { c.beginPath(); c.ellipse(0, 0, rx, ry, 0, PI, TAU); c.ellipse(0, 0, rx, ry * 0.82, 0, 0, PI); c.closePath(); };
-  celFill(c, p, col, dark, -0.04 * u, -0.05 * u, () => { c.fillStyle = K.cuff; c.fillRect(-rx, ry * 0.44, rx * 2, ry); }); // vaalea pohja
-  p(); c.strokeStyle = K.line; c.lineWidth = ow; c.stroke();
-  if (letters) { c.fillStyle = '#fff'; c.font = font(700, 0.25 * u); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, side * 0.02 * u, -0.035 * u); }
-  c.restore();
-}
+// ───────────────────────── 6. Hanskat ja hyppykaari ─────────────────────────
+// Punainen hanska = oikea (O), sininen = vasen (V). Käytetään osoittimena ja tehosteissa.
+const K = { line: C.viiva, R: C.oikea, Rd: C.oikeaVarjo, L: C.vasen, Ld: C.vasenVarjo, cuff: C.kerma };
+const GLOVE_FA = 0.66; // kyynärvarren pituus suhteessa kokoon u
 function chGlove(c, e, w, side, u, col, dark, ch, ow, ext) {
   let dx = w.x - e.x, dy = w.y - e.y; const fl = Math.hypot(dx, dy) || 1;
   const px = w.x + dx * ext, py = w.y + dy * ext;   // kämmenen keskipiste = käden osumapiste pelissä
@@ -412,213 +358,6 @@ function chGlove(c, e, w, side, u, col, dark, ch, ow, ext) {
   c.beginPath(); c.arc(px, py, 0.24 * u, PI * 1.08, PI * 1.42); c.strokeStyle = 'rgba(255,255,255,0.5)'; c.lineWidth = 0.05 * u; c.stroke();
   c.fillStyle = '#fff'; c.font = font(700, 0.4 * u); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ch, px, py + 0.03 * u);
 }
-function chHead(c, nose, el, er, u, st, ow) {
-  if (er.x < el.x) { const t = el; el = er; er = t; }
-  const earW = Math.max(0.2 * u, Math.hypot(er.x - el.x, er.y - el.y));
-  const tilt = clamp(Math.atan2(er.y - el.y, er.x - el.x), -0.5, 0.5);
-  const look = clamp((nose.x - (el.x + er.x) / 2) / earW * 2, -1, 1);   // pään kääntö siirtää kasvoja
-  const mood = st.mood || 0, oops = st.oops || 0, blink = st.blink || 0, sq = st.stretch || 0, bob = st.bob || ZERO, hu = u * HEAD, lw = ow / hu;
-  c.save();
-  c.translate(nose.x, nose.y - HEAD_UP * u); c.rotate(tilt); c.scale(hu, hu);      // tästä eteenpäin pään säde = 0.74
-  c.translate(0, 0.7); c.scale(1 - sq * 0.55, 1 + sq); c.translate(0, -0.7);       // venytys leuan suhteen
-  c.strokeStyle = K.line; c.lineWidth = lw;
-
-  if (!st.noBob) { // tupsu: joustava varsi ja minttupallo, heilahtaa liikkeen mukana
-    const bx = bob.x, by = -1.12 + bob.y;
-    c.beginPath(); c.moveTo(0, -0.66); c.quadraticCurveTo(bx * 0.15, -0.95, bx, by);
-    c.lineWidth = 0.1 + lw * 2; c.stroke(); c.strokeStyle = K.shade; c.lineWidth = 0.1; c.stroke();
-    const bp = () => { c.beginPath(); c.arc(bx, by, 0.15, 0, TAU); };
-    celFill(c, bp, K.bob, K.bobD, -0.03, -0.04);
-    bp(); c.strokeStyle = K.line; c.lineWidth = lw; c.stroke();
-    c.beginPath(); c.arc(bx, by, 0.095, PI * 1.1, PI * 1.45); c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 0.035; c.stroke();
-    c.strokeStyle = K.line; c.lineWidth = lw;
-  }
-  for (const sx of [-1, 1]) { // korvat
-    const ep = () => { c.beginPath(); c.arc(sx * 0.55, -0.57, 0.24, 0, TAU); };
-    celFill(c, ep, K.body, K.shade, -0.03, -0.04); ep(); c.stroke();
-    c.beginPath(); c.arc(sx * 0.57, -0.59, 0.115, 0, TAU); c.fillStyle = K.shade; c.fill();
-  }
-  const hp = () => { c.beginPath(); c.arc(0, 0, 0.74, 0, TAU); }; // pää
-  celFill(c, hp, K.body, K.shade, -0.05, -0.07, () => {
-    c.beginPath(); c.ellipse(-0.33, -0.41, 0.2, 0.1, -0.65, 0, TAU); c.fillStyle = 'rgba(255,246,205,0.65)'; c.fill();
-  });
-  hp(); c.stroke();
-
-  c.fillStyle = 'rgba(255,90,120,0.42)'; // posket
-  for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * 0.47 + look * 0.05, 0.2, 0.125, 0.085, 0, 0, TAU); c.fill(); }
-
-  const lx = clamp(st.lookX || 0, -1, 1), ly = clamp(st.lookY || 0, -1, 1);
-  for (const sx of [-1, 1]) { // silmät
-    const ex = sx * 0.27 + look * 0.07, ey = -0.09;
-    c.strokeStyle = K.line;
-    if (oops > 0.4) {                         // hups: > <
-      c.beginPath(); c.moveTo(ex + sx * 0.1, ey - 0.1); c.lineTo(ex - sx * 0.07, ey); c.lineTo(ex + sx * 0.1, ey + 0.1);
-      c.lineWidth = 0.075; c.stroke();
-    } else if (mood > 0.6) {                  // riemu: ∩ ∩
-      c.beginPath(); c.arc(ex, ey + 0.07, 0.15, PI * 1.14, PI * 1.86); c.lineWidth = 0.08; c.stroke();
-    } else {
-      const open = 1 - blink;
-      if (open < 0.25) { c.beginPath(); c.arc(ex, ey - 0.06, 0.15, PI * 0.16, PI * 0.84); c.lineWidth = 0.075; c.stroke(); }
-      else {
-        const ep = () => { c.beginPath(); c.ellipse(ex, ey, 0.155, 0.205 * open, 0, 0, TAU); };
-        ep(); c.fillStyle = '#fff'; c.fill();
-        c.save(); ep(); c.clip();
-        const px = ex + look * 0.05 + lx * 0.045, py = ey + 0.02 + ly * 0.05;
-        c.beginPath(); c.arc(px, py, 0.1, 0, TAU); c.fillStyle = K.line; c.fill();
-        c.fillStyle = '#fff';
-        c.beginPath(); c.arc(px + 0.035, py - 0.045, 0.034, 0, TAU); c.fill();
-        c.beginPath(); c.arc(px - 0.035, py + 0.04, 0.016, 0, TAU); c.fill();
-        c.restore();
-        ep(); c.lineWidth = lw; c.stroke();
-      }
-    }
-  }
-  const mx = look * 0.06; // suu
-  c.strokeStyle = K.line;
-  if (oops > 0.4) {
-    c.beginPath(); c.ellipse(mx, 0.36, 0.075, 0.09, 0, 0, TAU); c.fillStyle = K.mouth; c.fill(); c.lineWidth = lw; c.stroke();
-  } else if (mood > 0.15) {
-    const w = 0.2 + 0.05 * mood, d = 0.1 + 0.3 * mood, y0 = 0.25;
-    const mp = () => { c.beginPath(); c.moveTo(mx - w, y0); c.quadraticCurveTo(mx, y0 + 0.05, mx + w, y0);
-      c.bezierCurveTo(mx + w * 0.95, y0 + d * 1.25, mx - w * 0.95, y0 + d * 1.25, mx - w, y0); c.closePath(); };
-    mp(); c.fillStyle = K.mouth; c.fill();
-    c.save(); mp(); c.clip(); c.beginPath(); c.ellipse(mx, y0 + d * 1.02, w * 0.62, d * 0.42, 0, 0, TAU); c.fillStyle = K.tongue; c.fill(); c.restore();
-    mp(); c.lineWidth = lw; c.stroke();
-  } else { c.beginPath(); c.arc(mx, 0.17, 0.21, PI * 0.2, PI * 0.8); c.lineWidth = 0.07; c.stroke(); }
-  c.restore();
-}
-function drawCharacter(c, P, u, st) {
-  st = st || {};
-  const ow = 0.06 * u, ext = st.palmExt == null ? 0.35 : st.palmExt, letters = st.shoeLetters !== false;
-  const sl = P[LM.L_SHOULDER], sr = P[LM.R_SHOULDER], hl = P[LM.L_HIP], hr = P[LM.R_HIP];
-  c.save(); c.lineCap = 'round'; c.lineJoin = 'round';
-  // jalat ja kengät (vartalon takana)
-  chLimb(c, hl, P[LM.L_KNEE], P[LM.L_ANKLE], 0.42 * u, K.shade, null, ow);
-  chLimb(c, hr, P[LM.R_KNEE], P[LM.R_ANKLE], 0.42 * u, K.shade, null, ow);
-  chShoe(c, P[LM.L_KNEE], P[LM.L_ANKLE], -1, u, K.L, K.Ld, 'V', ow, letters);
-  chShoe(c, P[LM.R_KNEE], P[LM.R_ANKLE], 1, u, K.R, K.Rd, 'O', ow, letters);
-  // vartalo
-  const q = chTorsoQuad(sl, sr, hl, hr, u), tp = () => chTorsoPath(c, q, 0.5 * u);
-  const smx = (sl.x + sr.x) / 2, smy = (sl.y + sr.y) / 2, hmx = (hl.x + hr.x) / 2, hmy = (hl.y + hr.y) / 2;
-  celFill(c, tp, K.body, K.shade, -0.07 * u, -0.09 * u, () => {
-    c.beginPath(); c.ellipse(lerp(smx, hmx, 0.68), lerp(smy, hmy, 0.68), 0.47 * u, 0.62 * u, Math.atan2(hmy - smy, hmx - smx) - PI / 2, 0, TAU);
-    c.fillStyle = K.belly; c.fill();
-  });
-  tp(); c.strokeStyle = K.line; c.lineWidth = ow; c.stroke();
-  // käsivarret + olkasauman peitto, jotta käsi kasvaa vartalosta ilman rengasta
-  chLimb(c, sl, P[LM.L_ELBOW], P[LM.L_WRIST], 0.33 * u, K.body, 'rgba(255,240,190,0.3)', ow);
-  chLimb(c, sr, P[LM.R_ELBOW], P[LM.R_WRIST], 0.33 * u, K.body, 'rgba(255,240,190,0.3)', ow);
-  c.save(); tp(); c.clip(); c.fillStyle = K.body;
-  c.beginPath(); c.arc(sl.x, sl.y, 0.165 * u + ow * 1.15, 0, TAU); c.fill();
-  c.beginPath(); c.arc(sr.x, sr.y, 0.165 * u + ow * 1.15, 0, TAU); c.fill();
-  c.restore();
-  // pää, ja hanskat aina päällimmäisinä (ne ovat pelin osumapisteet)
-  chHead(c, P[LM.NOSE], P[LM.L_EAR], P[LM.R_EAR], u, st, ow);
-  chGlove(c, P[LM.L_ELBOW], P[LM.L_WRIST], -1, u, K.L, K.Ld, 'V', ow, ext);
-  chGlove(c, P[LM.R_ELBOW], P[LM.R_WRIST], 1, u, K.R, K.Rd, 'O', ow, ext);
-  c.restore();
-}
-function drawCharacterShadow(c, P, u, floorY) {
-  const hx = (P[LM.L_HIP].x + P[LM.R_HIP].x) / 2, feet = Math.max(P[LM.L_ANKLE].y, P[LM.R_ANKLE].y) + 0.3 * u;
-  const gap = clamp((floorY - feet) / (2.5 * u), 0, 1);
-  c.fillStyle = `rgba(14,6,40,${(0.42 - gap * 0.24).toFixed(3)})`;
-  c.beginPath(); c.ellipse(hx, floorY, u * (1.2 - gap * 0.5), u * (0.2 - gap * 0.08), 0, 0, TAU); c.fill();
-}
-// Hahmon "elämä": räpäytys, ilme, tupsun jousi ja pään venytys lasketaan liikkeestä. Tila annetaan drawCharacterille.
-class CharacterRig {
-  constructor() { this.reset(); }
-  reset() {
-    this.blinkIn = 1.6; this.blinkT = 0; this.mood = 0; this.oops = 0; this.prev = null; this.vx = 0; this.vy = 0;
-    this.bx = 0; this.by = 0; this.bvx = 0; this.bvy = 0; this.str = 0; this.strV = 0;
-    this.state = { blink: 0, mood: 0, oops: 0, stretch: 0, bob: { x: 0, y: 0 }, lookX: 0, lookY: 0 };
-  }
-  cheer(a) { this.mood = Math.max(this.mood, a == null ? 1 : a); }
-  oopsie(a) { this.oops = Math.max(this.oops, a == null ? 1 : a); }
-  update(P, u, dt) {
-    const n = P[LM.NOSE], s = this.state;
-    if (this.prev && dt > 0) { this.vx = clamp((n.x - this.prev.x) / dt / u, -12, 12); this.vy = clamp((n.y - this.prev.y) / dt / u, -12, 12); }
-    this.prev = { x: n.x, y: n.y };
-    // tupsu laahaa liikkeen perässä (jousi)
-    const tx = clamp(-this.vx * 0.04, -0.3, 0.3), ty = clamp(-this.vy * 0.03, -0.2, 0.22);
-    this.bvx += ((tx - this.bx) * 110 - this.bvx * 9) * dt; this.bx = clamp(this.bx + this.bvx * dt, -0.4, 0.4);
-    this.bvy += ((ty - this.by) * 110 - this.bvy * 9) * dt; this.by = clamp(this.by + this.bvy * dt, -0.25, 0.3);
-    // venytys nopeassa pystyliikkeessä; alivaimennettu jousi litistää alastulossa
-    const ts = RM ? 0 : clamp(Math.abs(this.vy) * 0.016, 0, 0.1);
-    this.strV += ((ts - this.str) * 170 - this.strV * 12) * dt; this.str = clamp(this.str + this.strV * dt, -0.1, 0.12);
-    this.mood = Math.max(0, this.mood - dt * 0.9); this.oops = Math.max(0, this.oops - dt * 1.1);
-    this.blinkIn -= dt;
-    if (this.blinkIn <= 0) { this.blinkT = 0.16; this.blinkIn = 2 + Math.random() * 3; }
-    this.blinkT = Math.max(0, this.blinkT - dt);
-    s.blink = this.blinkT > 0 ? Math.sin(PI * (1 - this.blinkT / 0.16)) : 0;
-    s.mood = this.mood; s.oops = this.oops; s.stretch = this.str; s.bob.x = this.bx; s.bob.y = this.by;
-    s.lookY = clamp(this.vy * 0.15, -1, 1);
-  }
-}
-
-// ───────────────────────── 7. Asennot (esittelyä varten) ─────────────────────────
-// Pelissä pisteet tulevat kamerasta. Tässä ne tuotetaan pienellä luurangolla, mittayksikkö = hartialeveys.
-const SK = { hip: 0.6, torso: 1.42, ua: 0.7, fa: 0.66, th: 0.98, sh: 0.94, ank: 0.3, neck: 0.64 };
-const poseDefaults = () => ({ elev: 0, squat: 0, bob: 0, lean: 0, sway: 0, tilt: 0, breath: 0, spread: 0.42,
-  aL1: 0.2, aL2: 0.08, aR1: 0.2, aR2: 0.08, liftL: 0, liftR: 0, headTilt: 0, headTurn: 0 }); // käsikulmat: 0 = alas, π = ylös
-function ik(ax, ay, cx, cy, l1, l2, side, bulge) { // kahden luun nivel (polvi), taipuu sivulle "side"
-  let dx = cx - ax, dy = cy - ay; const d = Math.hypot(dx, dy) || 1e-6;
-  const dd = clamp(d, Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
-  const a = (l1 * l1 - l2 * l2 + dd * dd) / (2 * dd), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
-  dx /= d; dy /= d;
-  let px = -dy, py = dx; if (px * side < 0) { px = -px; py = -py; }
-  return { x: ax + dx * d * (a / dd) + px * h * bulge, y: ay + dy * d * (a / dd) + py * h * bulge };
-}
-function buildPose(p, cx, gy, u) { // → 33 pistettä ruudulla; (cx, gy) = jalkojen välinen kohta lattialla
-  const P = new Array(33), S = SK;
-  const pt = (i, x, y) => { P[i] = { x: cx + x * u, y: gy + y * u }; };
-  const legLen = (S.th + S.sh) * 0.992, off = p.spread - S.hip / 2;
-  const hipH = S.ank + Math.sqrt(Math.max(0.04, legLen * legLen - off * off));
-  const hx = p.sway, hy = -(hipH - p.squat * 0.82 - p.bob) - p.elev;
-  const hlx = hx - S.hip / 2, hrx = hx + S.hip / 2;
-  const alx = -p.spread, aly = -(S.ank + p.liftL) - p.elev, arx = p.spread, ary = -(S.ank + p.liftR) - p.elev;
-  const kl = ik(hlx, hy, alx, aly, S.th, S.sh, -1, 0.55), kr = ik(hrx, hy, arx, ary, S.th, S.sh, 1, 0.55);
-  pt(23, hlx, hy); pt(24, hrx, hy); pt(25, kl.x, kl.y); pt(26, kr.x, kr.y); pt(27, alx, aly); pt(28, arx, ary);
-  pt(29, alx + 0.03, aly + 0.14); pt(30, arx - 0.03, ary + 0.14); pt(31, alx - 0.12, aly + 0.2); pt(32, arx + 0.12, ary + 0.2);
-  const tl = S.torso * (1 + p.breath), smx = hx + Math.sin(p.lean) * tl, smy = hy - Math.cos(p.lean) * tl;
-  const sa = p.lean + p.tilt, sdx = Math.cos(sa) * 0.5, sdy = Math.sin(sa) * 0.5;
-  pt(11, smx - sdx, smy - sdy); pt(12, smx + sdx, smy + sdy);
-  const arm = (sx, sy, s, a1, a2, iE, iW, iA, iB, iC) => {
-    const ex = sx + s * Math.sin(a1) * S.ua, ey = sy + Math.cos(a1) * S.ua, dx = s * Math.sin(a2), dy = Math.cos(a2);
-    const wx = ex + dx * S.fa, wy = ey + dy * S.fa;
-    pt(iE, ex, ey); pt(iW, wx, wy);
-    pt(iA, wx + dx * 0.2 + dy * 0.06, wy + dy * 0.2 - dx * 0.06); pt(iB, wx + dx * 0.24 - dy * 0.05, wy + dy * 0.24 + dx * 0.05); pt(iC, wx + dx * 0.1 - dy * 0.1, wy + dy * 0.1 + dx * 0.1);
-  };
-  arm(smx - sdx, smy - sdy, -1, p.aL1, p.aL2, 13, 15, 17, 19, 21);
-  arm(smx + sdx, smy + sdy, 1, p.aR1, p.aR2, 14, 16, 18, 20, 22);
-  const na = p.lean + p.headTilt * 0.4, nx = smx + Math.sin(na) * S.neck + p.headTurn * 0.1, ny = smy - Math.cos(na) * S.neck;
-  const hr = p.lean * 0.5 + p.headTilt, cr = Math.cos(hr), sn = Math.sin(hr), tn = p.headTurn * 0.08;
-  const hp = (i, x, y) => pt(i, nx + x * cr - y * sn, ny + x * sn + y * cr);
-  hp(0, 0, 0); hp(7, -0.3 - tn, -0.03); hp(8, 0.3 - tn, -0.03);
-  hp(1, -0.06, -0.1); hp(2, -0.11, -0.11); hp(3, -0.16, -0.1); hp(4, 0.06, -0.1); hp(5, 0.11, -0.11); hp(6, 0.16, -0.1);
-  hp(9, -0.07, 0.1); hp(10, 0.07, 0.1);
-  return P;
-}
-function poseIdle(t) { // lepo: hengitys, pieni huojunta, katse kiertää
-  const p = poseDefaults(), b = Math.sin(t * 2.3);
-  p.breath = 0.012 * b; p.bob = 0.01 * (1 - b); p.aL1 = p.aR1 = 0.2 + 0.03 * b;
-  p.sway = 0.025 * Math.sin(t * 0.8); p.headTilt = 0.035 * Math.sin(t * 0.9 + 1); p.headTurn = 0.3 * Math.sin(t * 0.5);
-  return p;
-}
-function applyWave(p, t, w) { // vilkutus oikealla kädellä
-  p.aR1 = lerp(p.aR1, 2.05, w); p.aR2 = lerp(p.aR2, 2.78 + 0.4 * Math.sin(t * 10.5), w);
-  p.headTilt += 0.1 * w; p.tilt -= 0.06 * w; p.sway -= 0.04 * w;
-}
-function applySquat(p, s) {
-  p.squat += 0.85 * s; p.spread += 0.08 * s;
-  p.aL1 = p.aR1 = lerp(p.aL1, 1.35, s); p.aL2 = p.aR2 = lerp(p.aL2, 1.5, s);
-}
-function applyRun(p, ph, k) { // hölkkä paikallaan: vuorojalat, vastakkainen käsi
-  const s = Math.sin(ph);
-  p.liftL += 0.5 * k * Math.max(0, s); p.liftR += 0.5 * k * Math.max(0, -s);
-  p.elev += 0.06 * k * Math.abs(s); p.sway += 0.035 * k * s; p.tilt += 0.05 * k * s; p.headTilt -= 0.04 * k * s;
-  p.aL1 = lerp(p.aL1, 0.26, k); p.aR1 = lerp(p.aR1, 0.26, k);
-  p.aL2 = lerp(p.aL2, 1.25 - 0.75 * s, k); p.aR2 = lerp(p.aR2, 1.25 + 0.75 * s, k);
-}
 // Käsikirjoitettu hyppy: peli käynnistää koko kaaren, kun hyppy tunnistetaan.
 // Vaiheet: ponnistus (litistys) → ilma (venytys, polvet koukkuun, kädet ylös) → alastulo (litistys).
 const J = { ant: 0.16, air: 0.58, land: 0.24, H: 1.9 }; J.total = J.ant + J.air + J.land;
@@ -632,11 +371,6 @@ function jumpState(tau) {
     o.arms = Math.min(E.outCubic(q * 2.6), 1 - 0.5 * E.inCubic(seg(q, 0.7, 1)));
   } else { const k = (tau - J.ant - J.air) / J.land; o.phase = 'land'; o.squat = 0.38 * Math.sin(PI * Math.pow(k, 0.6)); o.arms = 0.5 * (1 - E.outCubic(k)); }
   return o;
-}
-function applyJump(p, js) {
-  p.elev += js.elev; p.squat += js.squat; p.liftL += js.tuck; p.liftR += js.tuck;
-  p.aL1 = p.aR1 = lerp(p.aL1, 2.55, js.arms) + 0.3 * js.wind;
-  p.aL2 = lerp(p.aL2, 2.9, js.arms) - 0.2 * js.wind; p.aR2 = lerp(p.aR2, 2.9, js.arms) - 0.2 * js.wind;
 }
 // Jaksottainen kello pienille esittelysilmukoille
 function cyc(o, dt, len) { o.pc = o.ct; o.ct += dt; if (o.ct >= len) { o.ct -= len; o.pc = -1; } }
@@ -684,7 +418,7 @@ function uiTime(x, y, w, h, frac, t) { // aikapalkki: kello + minttu palkki, lop
   rr(ctx, bx + bh * 0.35, by + bh * 0.18, Math.max(0, fw - bh * 0.7), bh * 0.2, bh * 0.1); ctx.fillStyle = 'rgba(255,255,255,0.4)'; ctx.fill();
 }
 function gloveAt(x, y, u, side, ang) { // irrallinen hanska (osoitin, tehosteet): (x, y) = kämmenen keskipiste
-  const dx = Math.cos(ang), dy = Math.sin(ang), fl = SK.fa * u;
+  const dx = Math.cos(ang), dy = Math.sin(ang), fl = GLOVE_FA * u;
   const w = { x: x - dx * fl * 0.35, y: y - dy * fl * 0.35 }, e = { x: w.x - dx * fl, y: w.y - dy * fl };
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   chGlove(ctx, e, w, side, u, side > 0 ? K.R : K.L, side > 0 ? K.Rd : K.Ld, side > 0 ? 'O' : 'V', 0.06 * u, 0.35);
@@ -790,7 +524,7 @@ const s1 = {
 // ── Dia 2: väripaletti ja typografia ──
 const SWATCHES = [
   ['Yö', C.yo, 'Tausta'], ['Hämärä', C.yoVaalea, 'Pinnat, hehku'], ['Ääriviiva', C.viiva, 'Viivat ja varjot'], ['Kerma', C.kerma, 'Teksti'],
-  ['Keltainen', C.kelt, 'Hahmo, pääpainike'], ['Punainen', C.oikea, 'Aina oikea (O)'], ['Sininen', C.vasen, 'Aina vasen (V)'], ['Minttu', C.minttu, 'Onnistuminen'],
+  ['Keltainen', C.kelt, 'Pääpainike, tähdet'], ['Punainen', C.oikea, 'Aina oikea (O)'], ['Sininen', C.vasen, 'Aina vasen (V)'], ['Minttu', C.minttu, 'Onnistuminen'],
 ];
 const TONES = [C.yoSyva, C.keltVarjo, C.keltValo, C.oikeaVarjo, C.vasenVarjo, C.minttuVarjo, C.laventeli];
 const s2 = {
@@ -833,84 +567,7 @@ const s2 = {
   },
 };
 
-// ── Dia 3: hahmo ──
-const s3 = {
-  name: 'Hahmo', t: 0, rig: new CharacterRig(), ps: new Particles(120), P: null, P2: null, mode: 'Lepo', phase: '',
-  seq: [['Lepo', 1.8], ['Vilkutus', 2.6], ['Lepo', 0.7], ['Hyppy', J.total], ['Lepo', 0.9], ['Kyykky', 1.9], ['Lepo', 0.5]],
-  CX: 520, GY: 748, U: 84,
-  enter() { this.t = 0; this.rig.reset(); this.ps.clear(); this.phase = ''; this.update(0); },
-  update(dt) {
-    this.t += dt;
-    const total = this.seq.reduce((a, s) => a + s[1], 0);
-    let tt = this.t % total, mode = 'Lepo', d = 1;
-    for (const [m, len] of this.seq) { if (tt < len) { mode = m; d = len; break; } tt -= len; }
-    this.mode = mode;
-    const p = poseIdle(this.t);
-    let phase = '';
-    if (mode === 'Vilkutus') { applyWave(p, tt, smooth(tt / 0.4) * (1 - smooth((tt - (d - 0.45)) / 0.45))); this.rig.cheer(0.5); }
-    else if (mode === 'Kyykky') { applySquat(p, smooth(tt / 0.45) * (1 - smooth((tt - (d - 0.5)) / 0.5))); this.rig.cheer(0.25); }
-    else if (mode === 'Hyppy') { const js = jumpState(tt); if (js) { applyJump(p, js); phase = js.phase; if (phase === 'air') this.rig.cheer(1); } }
-    if (phase !== this.phase) { // hyppypöly ja tähdet
-      if (phase === 'air') { fxDust(this.ps, this.CX, this.GY, 1.3, 6, 1); fxStars(this.ps, this.CX, this.GY - 20, 1.3, 5); }
-      if (phase === 'land') fxDust(this.ps, this.CX, this.GY, 1.4, 8, 1.3);
-      this.phase = phase;
-    }
-    this.P = buildPose(p, this.CX, this.GY, this.U);
-    this.P2 = buildPose(p, 1392, 486, 42);
-    this.rig.update(this.P, this.U, dt);
-    this.ps.update(dt);
-  },
-  draw() {
-    slideHeader(3, 'Hahmo');
-    const { CX, GY, U, P, P2 } = this;
-    ctx.save(); ctx.translate(CX, GY + 4); ctx.scale(1, 0.14);                      // valokeila lattialla
-    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 380);
-    g.addColorStop(0, 'rgba(150,128,255,0.30)'); g.addColorStop(1, 'rgba(150,128,255,0)');
-    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 380, 0, TAU); ctx.fill(); ctx.restore();
-    drawCharacterShadow(ctx, P, U, GY);
-    this.ps.draw(ctx);
-    drawCharacter(ctx, P, U, this.rig.state);
-
-    ['Lepo', 'Vilkutus', 'Hyppy', 'Kyykky'].forEach((m, i) => {                     // asennon nimi
-      const x = 176 + i * 174, on = m === this.mode;
-      rr(ctx, x, 784, 162, 54, 27); ctx.fillStyle = on ? C.kelt : 'rgba(255,255,255,0.07)'; ctx.fill();
-      if (!on) { ctx.strokeStyle = 'rgba(255,244,214,0.16)'; ctx.lineWidth = 2.5; ctx.stroke(); }
-      ctext(m, x + 81, 811, 27, on ? C.viiva : 'rgba(255,244,214,0.7)', 600);
-    });
-
-    // oikea palsta: sama asento nivelpisteinä
-    panel(960, 168, 550, 352);
-    label('Kameran 33 nivelpistettä', 990, 214);
-    [['Raajat', 'seuraavat niveliä'], ['Pää', 'seuraa nenää ja korvia'], ['Koko', 'tulee hartialeveydestä']].forEach(([a, b], i) => {
-      const y = 290 + i * 66;
-      txt(a, 990, y, 28, C.kerma, 600); txt(b, 990, y + 28, 22, C.laventeli, 500);
-    });
-    ctx.fillStyle = 'rgba(14,6,40,0.4)'; ctx.beginPath(); ctx.ellipse(1392, 490, 66, 9, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,244,214,0.5)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-    const bones = [[11, 12], [11, 23], [12, 24], [23, 24], [11, 13], [13, 15], [12, 14], [14, 16], [23, 25], [25, 27], [24, 26], [26, 28], [7, 0], [0, 8], [27, 31], [28, 32]];
-    ctx.beginPath(); for (const [a, b] of bones) { ctx.moveTo(P2[a].x, P2[a].y); ctx.lineTo(P2[b].x, P2[b].y); } ctx.stroke();
-    for (let i = 0; i < 33; i++) {
-      const main = i === 0 || i === 7 || i === 8 || (i >= 11 && i <= 16) || (i >= 23 && i <= 28);
-      const isR = i === 16 || i === 28, isL = i === 15 || i === 27;
-      ctx.fillStyle = isR ? C.oikea : isL ? C.vasen : C.minttu; ctx.globalAlpha = main ? 1 : 0.55;
-      ctx.beginPath(); ctx.arc(P2[i].x, P2[i].y, isR || isL ? 8.5 : main ? 6 : 3, 0, TAU); ctx.fill();
-    }
-    ctx.globalAlpha = 1;
-
-    panel(960, 544, 550, 288);
-    label('Ilmeet', 990, 590);
-    const faces = [['Hymy', { blink: this.rig.state.blink, noBob: false }], ['Riemu', { mood: 1 }], ['Hups', { oops: 1 }]];
-    faces.forEach(([nm, st], i) => {
-      const x = 1068 + i * 168, y = 716, u = 56;
-      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      chHead(ctx, { x, y: y + HEAD_UP * u }, { x: x - 0.3 * u, y: y + 0.17 * u }, { x: x + 0.3 * u, y: y + 0.17 * u }, u, st, 0.06 * u);
-      ctx.restore();
-      ctext(nm, x, 798, 25, 'rgba(255,244,214,0.85)', 600);
-    });
-  },
-};
-
-// ── Dia 4: käyttöliittymä ──
+// ── Dia 3: käyttöliittymä ──
 const s4 = {
   name: 'Käyttöliittymä', t: 0, ct: 0, pc: -1, lanes: [0, 1, 0], score: 12, popT: 9, ps: new Particles(80),
   btns: [{ x: 90, y: 218, w: 340, h: 108, down: false }, { x: 462, y: 218, w: 298, h: 108, down: false }],
@@ -926,7 +583,7 @@ const s4 = {
   },
   draw() {
     const t = this.t, c = this.ct;
-    slideHeader(4, 'Käyttöliittymä');
+    slideHeader(3, 'Käyttöliittymä');
 
     // Painikkeet: valinta pitämällä kättä päällä (kehä täyttyy), sitten painallus
     label('Painikkeet', 90, 192);
@@ -1029,165 +686,7 @@ const s4 = {
   release() { for (const b of this.btns) b.down = false; },
 };
 
-// ── Dia 5: esimerkkipeli (sivulle rullaava hyppypeli) ──
-const GX = 470, GY = 742, GU = 62, SEG = 2000;
-const HILLS = [ // parallaksi: kaukana vaalea ja hidas, lähellä tumma ja nopea
-  { par: 0.08, base: GY - 170, amp: 80, f: 0.0031, seed: 1.3, col: '#4A33B6' },
-  { par: 0.2, base: GY - 95, amp: 62, f: 0.0043, seed: 4.1, col: '#3D2A9E' },
-  { par: 0.45, base: GY - 34, amp: 40, f: 0.0061, seed: 2.2, col: '#322183' },
-];
-const hillY = (L, x) => L.base - L.amp * (0.5 + 0.5 * Math.sin(x * L.f + L.seed)) - L.amp * 0.3 * Math.sin(x * L.f * 2.3 + L.seed * 1.7);
-const s5 = {
-  name: 'Esimerkkipeli', full: true,
-  t: 0, wx: 0, score: 0, popT: 9, ents: [], nextSeg: 0, rocks: 0, jumpT: -1, phase: '', hitT: 9, shakeT: 9,
-  runPh: 0, runK: 1, P: null, rig: new CharacterRig(), ps: new Particles(320),
-  enter() {
-    this.t = 0; this.wx = 0; this.score = 0; this.popT = 9; this.ents = []; this.nextSeg = 0; this.rocks = 0; this.jumpT = -1;
-    this.phase = ''; this.hitT = 9; this.shakeT = 9; this.runPh = 0; this.runK = 1; this.rig.reset(); this.ps.clear(); this.update(0);
-  },
-  spawn(k) {
-    const b = k * SEG + 1250, E_ = this.ents;
-    const star = (x, high) => E_.push({ type: 'star', x, y: high ? GY - 6.9 * GU : GY - 2.35 * GU, ph: hash(x) * TAU });
-    const rock = (x) => { this.rocks++; E_.push({ type: 'rock', x, miss: this.rocks % 4 === 0, done: false, flip: this.rocks % 2 ? 1 : -1, bump: 9 }); star(x, true); };
-    star(b + 250); star(b + 370); star(b + 490); rock(b + 880); star(b + 1260); star(b + 1380); rock(b + 1770);
-  },
-  update(dt) {
-    const g = this, sp = RM ? 380 : 520;
-    g.t += dt; g.popT += dt; g.hitT += dt; g.shakeT += dt; g.wx += sp * dt;
-    while (g.nextSeg * SEG + 1250 < g.wx + (view.x1 - view.x0) + 600) g.spawn(g.nextSeg++);
-    // esteet: hyppy ajoitetaan niin, että kaaren huippu osuu kiven kohdalle (joka neljäs jää väliin → osuma)
-    for (const e of g.ents) {
-      if (e.type !== 'rock') continue;
-      const dx = e.x - g.wx - GX; e.bump += dt;
-      if (!e.done && !e.miss && g.jumpT < 0 && dx <= sp * (J.ant + J.air / 2)) { e.done = true; g.jumpT = 0; }
-      if (!e.done && e.miss && dx < 66) {
-        e.done = true; e.bump = 0; g.hitT = 0; g.shakeT = 0; g.rig.oopsie(1);
-        fxHit(g.ps, GX + 40, GY - 1.6 * GU, 1);
-      }
-    }
-    // asento: hölkkä + käsikirjoitettu hyppy + osuman horjahdus
-    const p = poseDefaults();
-    let js = null;
-    if (g.jumpT >= 0) { g.jumpT += dt; js = jumpState(g.jumpT); if (!js) g.jumpT = -1; }
-    g.runK += ((js ? 0 : 1) - g.runK) * (1 - Math.exp(-dt * 16));
-    const s0 = Math.sin(g.runPh); g.runPh += dt * TAU * (RM ? 1.1 : 1.45); const s1_ = Math.sin(g.runPh);
-    applyRun(p, g.runPh, g.runK);
-    if (js) { applyJump(p, js); if (js.phase === 'air') g.rig.cheer(0.5); }
-    const phase = js ? js.phase : '';
-    if (phase !== g.phase) {
-      if (phase === 'air') { fxDust(g.ps, GX, GY - 4, 1, 6, 1); fxStars(g.ps, GX, GY - 24, 1, 5); }
-      if (phase === 'land') fxDust(g.ps, GX, GY - 4, 1.1, 8, 1.3);
-      g.phase = phase;
-    }
-    if (!js && s0 * s1_ < 0 && g.runK > 0.8) fxDust(g.ps, GX + (s0 > 0 ? -0.42 : 0.42) * GU - 10, GY - 2, 0.6, 2, 0.5); // askelpöly
-    if (g.hitT < 0.6) { const k = Math.sin(PI * sat(g.hitT / 0.6)); p.elev += 0.3 * Math.sin(PI * sat(g.hitT / 0.4)); p.lean -= 0.16 * k; p.aL1 += 0.9 * k; p.aR1 += 0.9 * k; }
-    g.P = buildPose(p, GX, GY, GU);
-    g.rig.update(g.P, GU, dt);
-    // keräily: pää tai rintakehä osuu tähteen
-    const head = g.P[LM.NOSE], cy = (g.P[LM.L_SHOULDER].y + g.P[LM.L_HIP].y) / 2;
-    for (const e of g.ents) {
-      if (e.type !== 'star' || e.got) continue;
-      const sx = e.x - g.wx;
-      if (Math.hypot(sx - head.x, e.y - (head.y - HEAD_UP * GU)) < 0.84 * GU + 28 || Math.hypot(sx - GX, e.y - cy) < 0.85 * GU + 20) {
-        e.got = true; g.score++; g.popT = 0; g.rig.cheer(0.9); fxCollect(g.ps, sx, e.y, 1);
-      }
-    }
-    g.ents = g.ents.filter((e) => !e.got && e.x - g.wx > view.x0 - 200);
-    for (const q of g.ps.a) q.x -= sp * dt * 0.35;   // hiukkaset jäävät hieman jälkeen
-    g.ps.update(dt);
-  },
-  layer(L) {
-    const off = this.wx * L.par;
-    ctx.beginPath(); ctx.moveTo(view.x0 - 60, view.y1 + 40);
-    for (let x = view.x0 - 60; x <= view.x1 + 90; x += 28) ctx.lineTo(x, hillY(L, x + off));
-    ctx.lineTo(view.x1 + 90, view.y1 + 40); ctx.closePath(); ctx.fillStyle = L.col; ctx.fill();
-    return off;
-  },
-  draw() {
-    const g = this, t = g.t, X0 = view.x0 - 60, X1 = view.x1 + 60, VW = X1 - X0;
-    // taivas, tähdet, kuu
-    const sky = ctx.createLinearGradient(0, view.y0, 0, GY);
-    sky.addColorStop(0, '#130A36'); sky.addColorStop(0.5, '#2A1A7A'); sky.addColorStop(1, '#6447D6');
-    ctx.fillStyle = sky; ctx.fillRect(X0, view.y0 - 20, VW, GY - view.y0 + 40);
-    drawSkyStars(t, GY - 330);
-    const mx = view.x1 - 330, my = 205;
-    const halo = ctx.createRadialGradient(mx, my, 40, mx, my, 220); halo.addColorStop(0, 'rgba(255,244,214,0.22)'); halo.addColorStop(1, 'rgba(255,244,214,0)');
-    ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(mx, my, 220, 0, TAU); ctx.fill();
-    const mp = () => { ctx.beginPath(); ctx.arc(mx, my, 64, 0, TAU); };
-    celFill(ctx, mp, C.kerma, '#E6D3A4', -9, -10);
-    // pilvet (hitain kerros)
-    ctx.fillStyle = 'rgba(140,120,245,0.26)';
-    for (let i = 0; i < 4; i++) {
-      const span = VW + 700, cx = X0 - 350 + ((((i * 610 + 180 - g.wx * 0.035) % span) + span) % span);
-      const cy = [330, 400, 452, 372][i], s = [1, 1.3, 1.15, 1.1][i];   // kuun alapuolella, osin kukkuloiden takana
-      ctx.beginPath();                                  // yksi polku → päällekkäiset osat eivät tummu
-      for (const [ox, oy, r] of [[-62, 6, 34], [-18, -16, 46], [36, -6, 40], [78, 12, 28]]) { ctx.moveTo(cx + (ox + r) * s, cy + oy * s); ctx.arc(cx + ox * s, cy + oy * s, r * s, 0, TAU); }
-      ctx.rect(cx - 62 * s, cy + 6 * s, 140 * s, 34 * s); ctx.fill();
-    }
-    // kukkulat ja puut
-    g.layer(HILLS[0]);
-    const off1 = g.layer(HILLS[1]);
-    ctx.fillStyle = '#4733AE';
-    for (let n = Math.floor((off1 + X0 - 120) / 520); n <= Math.ceil((off1 + X1 + 120) / 520); n++) {
-      const lx = n * 520 + 150 * (hash(n) - 0.5), x = lx - off1, y = hillY(HILLS[1], lx) + 8, s = 0.85 + 0.4 * hash(n + 9);
-      ctx.fillRect(x - 6 * s, y - 62 * s, 12 * s, 66 * s);
-      ctx.beginPath(); ctx.arc(x, y - 88 * s, 42 * s, 0, TAU); ctx.moveTo(x + 52 * s, y - 62 * s); ctx.arc(x + 26 * s, y - 62 * s, 26 * s, 0, TAU); ctx.fill();
-    }
-    const off2 = g.layer(HILLS[2]);
-    ctx.fillStyle = HILLS[2].col;
-    for (let n = Math.floor((off2 + X0 - 80) / 380); n <= Math.ceil((off2 + X1 + 80) / 380); n++) {
-      const lx = n * 380 + 120 * (hash(n + 40) - 0.5), x = lx - off2, y = hillY(HILLS[2], lx), r = 30 + 18 * hash(n + 3);
-      ctx.beginPath(); ctx.arc(x, y - r * 0.3, r, 0, TAU); ctx.moveTo(x + r * 1.9, y); ctx.arc(x + r * 1.1, y - r * 0.1, r * 0.75, 0, TAU); ctx.fill();
-    }
-
-    // maailma (tärähtää kevyesti osumassa)
-    ctx.save();
-    if (g.shakeT < 0.45 && !RM) { const a = 9 * Math.exp(-g.shakeT * 9); ctx.translate(a * Math.sin(g.shakeT * 62), a * 0.6 * Math.cos(g.shakeT * 77)); }
-    const soil = ctx.createLinearGradient(0, GY, 0, view.y1); soil.addColorStop(0, '#3F2BA2'); soil.addColorStop(1, '#22145C');
-    ctx.fillStyle = soil; ctx.fillRect(X0, GY - 4, VW, view.y1 - GY + 60);
-    ctx.fillStyle = 'rgba(255,255,255,0.05)';
-    for (let n = Math.floor((g.wx + X0 - 60) / 240); n <= Math.ceil((g.wx + X1 + 60) / 240); n++) {
-      ctx.beginPath(); ctx.ellipse(n * 240 + 120 * hash(n + 70) - g.wx, GY + 52 + 86 * hash(n + 5), 20 + 16 * hash(n + 2), 7, 0, 0, TAU); ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(14,6,40,0.28)'; ctx.fillRect(X0, GY + 14, VW, 9);          // reunuksen varjo
-    ctx.fillStyle = '#8B78F0'; ctx.fillRect(X0, GY - 10, VW, 24);                    // polun reunus
-    ctx.fillStyle = '#AC9CFB'; ctx.fillRect(X0, GY - 10, VW, 5);
-    ctx.fillStyle = '#7460E0';
-    for (let n = Math.floor((g.wx + X0 - 60) / 180); n <= Math.ceil((g.wx + X1 + 60) / 180); n++) { rr(ctx, n * 180 - g.wx, GY + 1, 48, 8, 4); ctx.fill(); }
-
-    for (const e of g.ents) { // esteet ja tähdet
-      const x = e.x - g.wx; if (x < X0 - 120 || x > X1 + 120) continue;
-      if (e.type === 'rock') {
-        ctx.fillStyle = 'rgba(14,6,40,0.35)'; ctx.beginPath(); ctx.ellipse(x, GY + 4, 62, 9, 0, 0, TAU); ctx.fill();
-        const wob = e.bump < 0.5 && !RM ? 1 - 0.14 * Math.exp(-e.bump * 8) * Math.cos(e.bump * 40) : 1;
-        ctx.save(); ctx.translate(x, GY + 4); ctx.scale(e.flip, 1); drawRock(ctx, 0, 0, 1, wob); ctx.restore();
-      } else {
-        const y = e.y + (RM ? 0 : 7 * Math.sin(t * 3 + e.ph));
-        const gl = ctx.createRadialGradient(x, y, 6, x, y, 64); gl.addColorStop(0, 'rgba(255,224,138,0.4)'); gl.addColorStop(1, 'rgba(255,224,138,0)');
-        ctx.fillStyle = gl; ctx.beginPath(); ctx.arc(x, y, 64, 0, TAU); ctx.fill();
-        drawStar(ctx, x, y, 31, RM ? 0 : 0.14 * Math.sin(t * 2.2 + e.ph), OUT);
-      }
-    }
-    drawCharacterShadow(ctx, g.P, GU, GY + 2);
-    const blinkOff = !RM && g.hitT > 0.12 && g.hitT < 0.7 && ((g.hitT * 12) | 0) % 2 === 1;                // osuman jälkeen hahmo vilkkuu hetken
-    if (!blinkOff) drawCharacter(ctx, g.P, GU, g.rig.state);
-    g.ps.draw(ctx);
-    ctx.fillStyle = '#160C3C';                                                       // etualan pensaat
-    for (let n = Math.floor((g.wx * 1.35 + X0 - 300) / 1500); n <= Math.ceil((g.wx * 1.35 + X1 + 300) / 1500); n++) {
-      const x = n * 1500 + 500 * hash(n + 21) - g.wx * 1.35, y = view.y1 + 46;
-      ctx.beginPath(); ctx.arc(x, y, 92, 0, TAU); ctx.moveTo(x + 190, y + 10); ctx.arc(x + 110, y + 10, 70, 0, TAU); ctx.moveTo(x - 30, y + 20); ctx.arc(x - 90, y + 20, 58, 0, TAU); ctx.fill();
-    }
-    ctx.restore();
-
-    // HUD: vain pisteet ja aika
-    uiScore(view.x0 + 56, view.y0 + 44, g.score, g.popT);
-    uiTime(view.x1 - 56 - 420, view.y0 + 58, 420, 64, 1 - (t % 40) / 40, t);
-    rr(ctx, DW / 2 - 330, 786, 660, 50, 25); ctx.fillStyle = 'rgba(18,10,48,0.6)'; ctx.fill();
-    ctext('Esimerkkipeli · Hyppää kivien yli ja kerää tähdet', DW / 2, 811, 25, 'rgba(255,244,214,0.9)', 500);
-  },
-};
-
-// ── Dia 6: tehosteet ──
+// ── Dia 4: tehosteet ──
 const TILE = { A: [90, 165, 453, 300], B: [573, 165, 453, 300], C: [1056, 165, 454, 300], D: [90, 495, 453, 325], E: [573, 495, 937, 325] };
 function tile(r, name, fn) {
   const [x, y, w, h] = r;
@@ -1198,7 +697,7 @@ function tile(r, name, fn) {
 const bez = (a, b, c, u) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * b + u * u * c;
 const s6 = {
   name: 'Tehosteet', t: 0,
-  A: { ct: 0, pc: -1, ps: new Particles(80), rig: new CharacterRig(), P: null, phase: '' },
+  A: { ct: 0, pc: -1, ps: new Particles(80), js: null, phase: '' },
   B: { ct: 0, pc: -1, ps: new Particles(80) },
   Cc: { ct: 0, pc: -1, ps: new Particles(60), trail: [[], []] },
   D: { ct: 0, pc: -1, ps: new Particles(60) },
@@ -1206,7 +705,7 @@ const s6 = {
   enter() {
     this.t = 0;
     for (const o of [this.A, this.B, this.Cc, this.D, this.Eb]) { o.ct = 0; o.pc = -1; o.ps.clear(); }
-    this.A.rig.reset(); this.A.phase = ''; this.Cc.trail = [[], []]; this.update(0);
+    this.A.js = null; this.A.phase = ''; this.Cc.trail = [[], []]; this.update(0);
   },
   swipe(i, c) { // käden paikka ajan funktiona: nopea viilto, hidas paluu
     const [x, y, w, h] = TILE.C, a = i ? 2.0 : 0.45;
@@ -1218,16 +717,16 @@ const s6 = {
   update(dt) {
     this.t += dt; const t = this.t;
     { // A: hyppy
-      const o = this.A, [x, y, w, h] = TILE.A, gy = y + h - 74, cx = x + w / 2, u = 27;
+      const o = this.A, [x, y, w, h] = TILE.A, gy = y + h - 74, cx = x + w / 2;
       cyc(o, dt, 2.3);
-      const p = poseIdle(t), js = jumpState(o.ct - 0.7), phase = js ? js.phase : '';
-      if (js) { applyJump(p, js); if (phase === 'air') o.rig.cheer(1); }
+      const js = jumpState(o.ct - 0.7), phase = js ? js.phase : '';
+      o.js = js;
       if (phase !== o.phase) {
         if (phase === 'air') { fxDust(o.ps, cx, gy, 0.55, 6, 0.7); fxStars(o.ps, cx, gy - 10, 0.6, 6); }
         if (phase === 'land') fxDust(o.ps, cx, gy, 0.6, 8, 0.9);
         o.phase = phase;
       }
-      o.P = buildPose(p, cx, gy, u); o.rig.update(o.P, u, dt); o.ps.update(dt);
+      o.ps.update(dt);
     }
     { const o = this.B, [x, y, w] = TILE.B; cyc(o, dt, 2.2); if (hitAt(o, 1.3)) fxCollect(o.ps, x + w / 2, y + 122, 1); o.ps.update(dt); }
     { // C: viilto
@@ -1244,11 +743,16 @@ const s6 = {
   },
   draw() {
     const t = this.t;
-    slideHeader(6, 'Tehosteet');
+    slideHeader(4, 'Tehosteet');
     tile(TILE.A, 'Hyppy: pöly ja tähdet', (x, y, w, h) => {
-      const o = this.A, gy = y + h - 74;
+      const o = this.A, gy = y + h - 74, cx = x + w / 2, R = 44, U = 40; // tähti hyppää saman kaaren kuin pelin hyppy
+      const js = o.js, elev = js ? js.elev * U : 0, sq = js && !RM ? js.squat : 0, lift = sat(elev / (2 * U));
       ctx.fillStyle = 'rgba(255,244,214,0.10)'; ctx.fillRect(x, gy + 6, w, 3);
-      drawCharacterShadow(ctx, o.P, 27, gy + 2); o.ps.draw(ctx); drawCharacter(ctx, o.P, 27, o.rig.state);
+      ctx.fillStyle = `rgba(14,6,40,${(0.42 - lift * 0.24).toFixed(3)})`;
+      ctx.beginPath(); ctx.ellipse(cx, gy + 2, R * (1.1 - lift * 0.5), R * (0.2 - lift * 0.08), 0, 0, TAU); ctx.fill();
+      o.ps.draw(ctx);
+      ctx.save(); ctx.translate(cx, gy); ctx.scale(1 + sq * 0.5, 1 - sq * 0.6); // litistys ponnistuksessa ja alastulossa
+      drawStar(ctx, 0, -R - elev, R, RM ? 0 : 0.12 * Math.sin(t * 2), OUT); ctx.restore();
     });
     tile(TILE.B, 'Keräys: kipinät ja +1', (x, y, w) => {
       const o = this.B, c = o.ct, cx = x + w / 2, cy = y + 122;
@@ -1302,8 +806,7 @@ const s6 = {
     });
   },
 };
-// dia 5 on pelinäkymä, dia 6 tehosteet
-const slides = [s1, s2, s3, s4, s5, s6];
+const slides = [s1, s2, s4, s6];
 
 // ───────────────────────── 10. Selaus ja pääsilmukka ─────────────────────────
 let cur = 0, tr = null, T = 0, last = 0, auto = false, autoT = 0;
