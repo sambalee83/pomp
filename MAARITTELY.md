@@ -6,7 +6,7 @@ Päivitetty 15.11.2026. Tämä tiedosto on projektin yksi totuus. Jos jokin kood
 
 Selaimessa toimiva liikuntapeli 6–8-vuotiaalle, jossa lapsi ohjaa peliä koko keholla kameran edessä (Nex Playground -tyyli). Peli koostuu neljästä minipelistä yhteisen moottorin päällä.
 
-- **Laitteet**: ensisijaisesti Samsung S23 ja iPhone 17, myös läppäri.
+- **Laitteet**: iPhone 17 (pääasiallinen) ja läppäri. Peli optimoidaan näille.
 - **Näyttö**: puhelin USB-C–HDMI-adapterilla televisioon.
 - **Kamera**: puhelin 2–3 m päässä telineessä, takakamera kohti lasta.
 - **Tila**: koko keho mahtuu kuvaan, lapsella tilaa hypätä ja astua sivulle.
@@ -40,6 +40,7 @@ config.js           KAIKKI säädettävät raja-arvot yhdessä paikassa
 main.js             sovelluksen kulku
 engine/camera.js    kamera, takakamera oletuksena, vaihto
 engine/pose.js      MediaPipe, pisteiden pehmennys
+engine/poseworker.js tunnistus omassa säikeessä, jotta piirto ei odota sitä
 engine/calibrate.js kalibrointi
 engine/motion.js    hyppy, kyykky, sivuaskel, juoksu, kädet, eleet
 engine/avatar.js    3D-hahmo: lataa valitun hahmon assets/-kansiosta ja liikuttaa luita
@@ -53,7 +54,6 @@ games/runner.js     Juoksija
 games/fruit.js      Hedelmäsamurai
 games/wall.js       Seinä tulee
 games/goalie.js     Maalivahti
-assets/koira.glb    hahmo: Koira
 assets/nalle.glb    hahmo: Nappinalle
 tyokalut/           hahmojen Blender-skriptit ja lähdetiedostot, ei osa peliä
 ```
@@ -64,6 +64,7 @@ tyokalut/           hahmojen Blender-skriptit ja lähdetiedostot, ei osa peliä
 - **Kamera**: getUserMedia, 1280×720, takakamera oletuksena. Tunnistetut pisteet käännetään vaakasuunnassa, jotta lapsen oikea käsi on ruudulla oikealla. Tämä on oikein takaapäin kuvatulle hahmolle, älä poista sitä.
 - **Pehmennys**: One Euro -suodin, jotta hahmo ei tärise.
 - **Piirtäminen**: three.js. Peli piirtää 60 fps, tunnistus 15–30 fps, väliarvot interpoloidaan.
+- **Tunnistus omassa säikeessä** (Web Worker): yksi tunnistus kestää iPhonella noin 40 ms, ja samassa säikeessä se pysäyttäisi piirron joka kerta. Kuva pienennetään 640 pikselin levyiseksi ennen lähetystä. Jos säie ei käynnisty, peli käyttää vanhaa tapaa.
 - **Näyttö ei sammu**: Wake Lock API + koko näytön tila.
 - **Kaikki säätöarvot config.js:ssä** kommentoituna.
 - **Debug-näkymä**: kameran kuva, luuranko ja mittarit raja-arvojen säätämiseen.
@@ -180,28 +181,22 @@ Hahmo juoksee kolmikaistaista polkua eteenpäin, kuvattuna takaapäin.
 Tavoite on näyttävä, "mehukas" peli, jossa jokainen osuma tuntuu palkitsevalta. Näyttävyys tulee efekteistä ja animaatiosta.
 
 - **Tyyli**: kirkkaat värit, pyöreät muodot, hehku. Yhtenäinen väripaletti per teemamaailma.
-- **Hahmo**: ilmeikäs, venymis- ja litistymisanimaatio hypyissä. Katso osio "Hahmot".
+- **Hahmo**: ilmeikäs, venymis- ja litistymisanimaatio hypyissä. Katso osio "Hahmo".
 - **Efektit**: mehuroiskeet, kipinät timanteista, pienet ruudun täräh­dykset, pistemäärät lentävät osumakohdasta, konfetti ennätyksestä.
 - **Syvyys**: aito 3D-perspektiivi, valaistus ja varjot. Kaukana olevat kohteet häivytetään sumuun, mikä myös keventää piirtoa.
 - **Lisägrafiikka** vapaista CC0-paketeista (esim. Kenney).
 - **Automaattinen laatutaso**: jos ruudunpäivitys putoaa, efektejä vähennetään automaattisesti.
 
-## Hahmot
+## Hahmo
 
-Lapsi valitsee hahmon itse. Hahmoja on kaksi:
+Pelissä on yksi hahmo, **Nappinalle** (assets/nalle.glb). Se on rakennettu mallikuvan (tyokalut/nappinalle_kuva.jpg) mukaan skriptillä tyokalut/nalle_malli.py. Hahmo muutetaan ajamalla skripti uudelleen Blenderissä (ohje skriptin alussa).
 
-| Hahmo | Tiedosto | Tehty |
-| --- | --- | --- |
-| Koira | assets/koira.glb | Samin Blender-malli (tyokalut/koirahahmo_lahde.glb), korjattu skriptillä tyokalut/koira_luuranko.py |
-| Nappinalle | assets/nalle.glb | Rakennettu mallikuvan (tyokalut/nappinalle_kuva.jpg) mukaan skriptillä tyokalut/nalle_malli.py |
-
-- **Sama luuranko kaikilla**: 21 luuta samoilla nimillä (tyokalut/yhteiset.py). Peli liikuttaa luita, joten uusi hahmo toimii ilman koodimuutoksia, kunhan se tehdään samalla luurangolla.
+- **Luuranko**: 21 luuta (tyokalut/yhteiset.py). Peli liikuttaa luita, joten uuden hahmon voi myöhemmin vaihtaa ilman koodimuutoksia, kunhan se tehdään samalla luurangolla.
 - **Luiden puolet ovat hahmon omat**: _O = hahmon oikea, _V = vasen.
-- **Oikea = punainen, vasen = sininen** myös hahmossa: koiralla hanskat ja kengät, nallella tassut ja kengät.
-- **Mittakaava**: hahmot ovat noin 2,1 yksikköä korkeita, jotta sama kameran sijoittelu sopii kaikille.
+- **Oikea = punainen, vasen = sininen** myös hahmossa: tassut ja kengät.
+- **Koko**: pelimaailmassa 1,6 m (config.js hahmo.korkeus), jotta liikkeet erottuvat hyvin.
 - **Kädet ylettyvät pään yli**, kun ne nostetaan suoraan ylös.
-- **Valinta**: oletushahmo on config.js:ssä (Nalle). Vaiheessa 1b testikentässä Hahmo-napista tai osoitteella `?hahmo=koira`. Vaiheessa 2 aloitusvalikossa eleellä, ja valinta muistetaan selaimessa.
-- Hahmo muutetaan ajamalla skripti uudelleen Blenderissä (ohje skriptin alussa).
+- **Liikkeet korostetaan**, koska takaa kuvattuna ne näyttäisivät muuten pieniltä: kyykky laskee vartaloa enemmän kuin lapsen oma kyykky (polvet koukistuvat eteen ja sivuille), ja jokainen tunnistettu hyppy on selvä loikka jalat koukussa. Voimakkuus säädetään config.js:ssä.
 
 ## Oikea ja vasen
 
@@ -227,8 +222,8 @@ Jokainen vaihe aloitetaan erikseen ja pysähdytään sen jälkeen.
 | Vaihe | Sisältö | Valmis kun |
 | --- | --- | --- |
 | 1. Moottori | Kamera, MediaPipe, pehmennys, kalibrointi, liikkeiden tunnistus, debug-näkymä, config.js | Hyppy, kyykky ja sivuaskel tunnistuvat 9/10 yrityksestä. Juoksu ei sekoitu hyppyyn. |
-| 1b. 3D-testikenttä | three.js, 3D-hahmo takaapäin (Koira tai Nappinalle, luut liikkuvat lapsen mukaan), kamera ja kaistat lattiassa, mallin automaattinen valinta (Lite/Full) | Toimii S23:lla ja iPhone 17:llä HDMI:n kautta: tunnistus vähintään 20 fps ja piirto sujuva samaan aikaan. Hahmo matkii lasta viiveettä. |
-| 2. Käyttöliittymä | Aloitus, hahmon valinta, elevalikko, tauko, ajastin, elämät ja jatkaminen, combo, äänet, puhutut ohjeet, visuaalinen tyyli ja efektit, yhteenveto, ennätykset, asetukset | Valikossa liikutaan pelkällä kädellä 3 m päästä. |
+| 1b. 3D-testikenttä | three.js, 3D-hahmo takaapäin (Nappinalle, luut liikkuvat lapsen mukaan), kamera ja kaistat lattiassa, mallin automaattinen valinta (Lite/Full) | Toimii iPhone 17:llä HDMI:n kautta ja läppärillä: tunnistus vähintään 20 fps ja piirto sujuva samaan aikaan. Hahmo matkii lasta viiveettä. |
+| 2. Käyttöliittymä | Aloitus, elevalikko, tauko, ajastin, elämät ja jatkaminen, combo, äänet, puhutut ohjeet, visuaalinen tyyli ja efektit, yhteenveto, ennätykset, asetukset | Valikossa liikutaan pelkällä kädellä 3 m päästä. |
 | 3. Hedelmäsamurai | Peli, pommit, kultainen hedelmä | Lapsi pelaa kierroksen läpi ilman aikuisen apua. |
 | 4. Seinä tulee | Peli, asentojen vertailu, 6 asentoa | Jokainen asento tunnistuu, kun lapsi tekee sen oikein. |
 | 5. Juoksija | Polku, kaistat, esteet, timantit, juoksu- ja automaattitila | Juoksutahti näkyy nopeutena viiveettä. Automaattitila toimii ilman juoksua. |
@@ -238,21 +233,22 @@ Vaiheen 1b jälkeen pidetään testisessio lapsen kanssa ja säädetään config
 
 ### Tilanne 28.11.2026
 
-Vaihe 1 (tunnistus) on toteutettu ja testattu puhelimilla. Tunnistus toimi hyvin, parhaiten S23:lla.
+Vaihe 1 (tunnistus) on toteutettu ja testattu puhelimilla.
 
-Vaihe 1b (versio 0.2.0) on toteutettu ja testattu läppärillä simulaattorilla. Puhelintesti on vielä tekemättä. 2D-testikenttä on korvattu kokonaan.
+Vaihe 1b on toteutettu, ja 2D-testikenttä on korvattu kokonaan. Ensimmäinen iPhone-testi (versio 0.2.0) antoi tulokset: piirto 21 fps, tunnistus 21 fps ja 43 ms. Muuten kaikki toimi hyvin. Piirto oli hidas, koska tunnistus pysäytti sen. Versio 0.2.1 korjaa tämän ja odottaa uutta iPhone-testiä.
 
-- **3D-näkymä** (engine/scene3d.js): kolmikaistainen polku, kamera hahmon takana, päävalo ja reunavalo, varjo, sumu. Kaistan rajat liikkuvat juoksuvauhdin mukaan. Automaattinen laatutaso laskee piirtotarkkuutta ja lopuksi poistaa varjot, jos piirto hidastuu.
-- **3D-hahmo** (engine/avatar.js): luut käännetään lapsen nivelten suuntiin. Suunnat tulevat MediaPipen 3D-pisteistä (syvyys mukana), simulaattorilla 2D-pisteistä. Jalat pysyvät lattiassa, joten kyykky laskee hahmoa. Hyppy nostaa ja venyttää, laskeutuminen litistää, häntä heiluu.
+- **3D-näkymä** (engine/scene3d.js): kolmikaistainen polku, kamera hahmon takana, päävalo ja reunavalo, varjo ja sumu. Kaistan rajat liikkuvat juoksuvauhdin mukaan. Automaattinen laatutaso laskee piirtotarkkuutta ja lopuksi poistaa varjot, jos piirto hidastuu.
+- **3D-hahmo** (engine/avatar.js): luut käännetään lapsen nivelten suuntiin. Suunnat tulevat MediaPipen 3D-pisteistä (syvyys mukana), simulaattorilla 2D-pisteistä. Jalat pysyvät lattiassa. Kyykky ja hyppy on korostettu.
+- **Tunnistus omassa säikeessä** (engine/poseworker.js), vara mukana.
 - **Tunnistusmalli valitaan automaattisesti**: puhelimella Lite, läppärillä Full. Jos Full ei pysy tavoitevauhdissa, peli vaihtaa itse Liteen.
-- **Tehomittari** testikentän vasemmassa yläkulmassa: piirto ja tunnistus kuvina sekunnissa. Vihreä tarkoittaa, että tavoite täyttyy (config.js testi).
-- pose.js välittää nyt myös 3D-pisteet. Muut moottorin tiedostot ovat ennallaan.
+- **Tehomittari** testikentän vasemmassa yläkulmassa. Vihreä tarkoittaa, että tavoite täyttyy (config.js testi).
+- 28.11.2026 päätetty: Samsungilla ei pelata, ja Nappinalle on ainoa hahmo (koira poistettu).
 
 Minipelien rajapinta: pelit lukevat `motion.state` (hyppy, kyykky, kaista, juoksun vauhti, kädet kehoyksiköissä) ja `motion.takeEvents()` (jump, land, squat, squatEnd, lane, step, pauseGesture, lost, found). Raakapisteisiin ei kosketa.
 
 ## Rajaukset ja riskit
 
-**Ei tässä versiossa**: kaksinpeli, verkkoennätykset, käyttäjätilit, kameran kuvan tallennus tai lähettäminen.
+**Ei tässä versiossa**: kaksinpeli, verkkoennätykset, käyttäjätilit, hahmon valinta, kameran kuvan tallennus tai lähettäminen.
 
 | Riski | Vaikutus | Varasuunnitelma |
 | --- | --- | --- |

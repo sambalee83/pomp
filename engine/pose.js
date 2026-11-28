@@ -126,3 +126,42 @@ export async function createPoseEngine(cfg, delegate, tyyppi = chooseModel(cfg))
     close() { try { landmarker.close(); } catch (e) { /* ei haittaa */ } },
   };
 }
+
+// Tunnistus erillisessä säikeessä: piirto jatkuu sujuvana, vaikka yksi tunnistus kestäisi kauan.
+// Kuva pienennetään ennen lähetystä (malli.tunnistusLeveys), koska malli käyttää joka tapauksessa pientä kuvaa.
+// Rajapinta: submit(video, t) lähettää kuvan, take() palauttaa uusimman tuloksen kerran, busy = tunnistus kesken.
+export async function createPoseWorker(cfg, delegate, tyyppi = chooseModel(cfg)) {
+  const m = cfg.malli;
+  const worker = new Worker(new URL('./poseworker.js', import.meta.url));
+  const ready = await new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('Tunnistussäie ei käynnistynyt.')), m.saieAikaraja * 1000);
+    worker.onmessage = (e) => {
+      clearTimeout(timer);
+      if (e.data.type === 'ready') resolve(e.data); else reject(new Error(e.data.message));
+    };
+    worker.onerror = (e) => { clearTimeout(timer); reject(new Error(e.message || 'Tunnistussäie kaatui.')); };
+    worker.postMessage({ type: 'init', kirjasto: m.kirjasto, malli: m.tiedostot[tyyppi],
+      delegate: delegate || m.kiihdytys, luottamus: m.luottamus });
+  }).catch((err) => { worker.terminate(); throw err; });
+
+  let busy = false, latest = null, canvas = null, g = null;
+  worker.onmessage = (e) => {
+    const d = e.data;
+    busy = false;
+    latest = d.type === 'result' ? d : { error: d.message };
+  };
+  return {
+    delegate: ready.delegate, tyyppi, thread: true,
+    get busy() { return busy; },
+    submit(video, t) {
+      const w = Math.min(m.tunnistusLeveys, video.videoWidth), h = Math.round(w * video.videoHeight / video.videoWidth);
+      if (!canvas || canvas.width !== w || canvas.height !== h) { canvas = new OffscreenCanvas(w, h); g = canvas.getContext('2d'); }
+      g.drawImage(video, 0, 0, w, h);
+      const bitmap = canvas.transferToImageBitmap();
+      busy = true;
+      worker.postMessage({ type: 'detect', bitmap, t }, [bitmap]);
+    },
+    take() { const r = latest; latest = null; return r; },
+    close() { worker.postMessage({ type: 'close' }); setTimeout(() => worker.terminate(), 500); },
+  };
+}

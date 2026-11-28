@@ -17,8 +17,9 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // Ohjattavat luut järjestyksessä vanhemmasta lapseen
 const ORDER = ['Lantio', 'Selka', 'Rinta', 'Paa',
   'Olkavarsi_O', 'Kyynarvarsi_O', 'Olkavarsi_V', 'Kyynarvarsi_V',
-  'Reisi_O', 'Saari_O', 'Reisi_V', 'Saari_V'];
-const EXTRA = ['Juuri', 'Kaula', 'Kasi_O', 'Kasi_V', 'Jalkatera_O', 'Jalkatera_V', 'Hanta', 'Korva_O', 'Korva_V'];
+  'Reisi_O', 'Saari_O', 'Jalkatera_O', 'Reisi_V', 'Saari_V', 'Jalkatera_V'];
+const EXTRA = ['Juuri', 'Kaula', 'Kasi_O', 'Kasi_V', 'Hanta', 'Korva_O', 'Korva_V'];
+const SIDES = { _O: 1, _V: -1 };   // hahmon oikea on +X
 
 // Raajat: luu -> [mistä, mihin] lapsen pisteinä. Lapsen oikea (R) ohjaa hahmon oikeaa (_O).
 const LIMBS = {
@@ -44,14 +45,14 @@ export class Avatar {
     this.name = null;
     this.stretch = 0; this.stretchV = 0;
     this.lift = 0; this.groundY = 0; this.x = 0;
-    this.earV = 0; this.earA = 0; this.prevLift = 0;
+    this.earA = 0; this.prevLift = 0; this.hopT = -1; this.tuck = 0;
     this.t = 0;
     this.loader = new GLTFLoader();
   }
 
-  async load(name) {
+  async load(url) {
     const H = this.cfg.hahmo;
-    const gltf = await this.loader.loadAsync(H.tiedostot[name]);
+    const gltf = await this.loader.loadAsync(url);
     if (this.model) {                        // vanha hahmo pois
       this.body.remove(this.model);
       this.model.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach((m) => m.dispose()); } });
@@ -86,12 +87,17 @@ export class Avatar {
     const ankle = this.bones.Jalkatera_O.getWorldPosition(V());
     this.ankleRest = ankle.y;                // nilkan korkeus lattiasta seistessä
     this.hipRest = this.bones.Lantio.getWorldPosition(V()).y;
-    this.name = name;
+    this.legRest = this.bones.Reisi_O.getWorldPosition(V()).y - ankle.y;   // jalan pituus pystyssä
+    this.footDir = {};                       // jalkaterien lepoasennon suunta: pidetään vaakatasossa
+    for (const n of ['Jalkatera_O', 'Jalkatera_V']) this.footDir[n] = UP.clone().applyQuaternion(this.bones[n].getWorldQuaternion(q));
     this.ready = true;
   }
 
-  // Hyppy venyttää, laskeutuminen litistää
-  bounce(kind) { this.stretchV += kind === 'jump' ? 9 : -11; }
+  // Hyppy: loikka ja venytys. Laskeutuminen: litistys.
+  bounce(kind) {
+    this.stretchV += kind === 'jump' ? 9 : -11;
+    if (kind === 'jump') this.hopT = 0;
+  }
 
   // pose: PoseTrackerin tulos (tai null), motion: MotionDetector (kalibroitu) tai null
   update(pose, motion, dt) {
@@ -127,6 +133,25 @@ export class Avatar {
         this.aim(n, ok ? P(b).clone().sub(P(a)).normalize() : RELAXED[n].clone().normalize());
       }
     }
+
+    // Loikka: jokainen tunnistettu hyppy näkyy selvänä hyppynä, vaikka lapsen oma hyppy olisi pieni
+    let hop = 0;
+    if (this.hopT >= 0) {
+      this.hopT += dt;
+      const p = this.hopT / H.hyppyKesto;
+      if (p >= 1) this.hopT = -1; else hop = 4 * p * (1 - p) * H.hyppyKorkeus;
+    }
+    // Kyykky: vartalo laskee korostetusti, polvet koukistuvat. Ilmassa jalat vedetään koukkuun.
+    let squat = 0;
+    if (pts && st && st.present) {
+      const want = Math.max(0, -st.hipOffset) * this.metersPerS(motion) * H.kyykkyKerroin;
+      const drop = (n) => this.legRest - (this.bones['Reisi' + n].getWorldPosition(V()).y - this.bones['Jalkatera' + n].getWorldPosition(V()).y);
+      squat = clamp(want - Math.min(drop('_O'), drop('_V')), 0, this.legRest * H.maxKyykky);
+    }
+    const tuck = hop * H.hyppyPolvet;
+    this.tuck = tuck;
+    if (squat + tuck > 0.002) for (const n in SIDES) this.legIK(n, squat + tuck);
+    for (const n in this.footDir) this.aim(n, this.footDir[n]);
     // --- 2. Pehmennys: nykyinen asento liukuu kohti kohdeasentoa ---
     const k = 1 - Math.exp(-dt * H.seurantaNopeus);
     for (const n of ORDER) {
@@ -146,7 +171,8 @@ export class Avatar {
     this.lift += (jumpGoal - this.lift) * k;
     const lowest = Math.min(this.bones.Jalkatera_O.getWorldPosition(V()).y, this.bones.Jalkatera_V.getWorldPosition(V()).y);
     this.groundY += ((this.ankleRest - (lowest - this.root.position.y)) - this.groundY) * k;
-    this.root.position.set(this.x, this.groundY + this.lift, 0);
+    // Ilmassa koukistetut jalat eivät saa laskea vartaloa: lisätään koukistus takaisin korkeuteen
+    this.root.position.set(this.x, this.groundY + Math.max(this.lift, hop) + this.tuck, 0);
 
     // --- 4. Venytys ja litistys (jousi) ---
     this.stretchV += (-this.stretch * 120 - this.stretchV * 2 * H.venytysPalautuminen) * dt;
@@ -166,6 +192,25 @@ export class Avatar {
   metersPerS(motion) {
     const c = motion.cal;
     return this.cfg.hahmo.korkeus * 0.85 / Math.max(1, c.bodyH / c.S);
+  }
+
+  // Jalan koukistus: nilkka nostetaan lantiota kohti määrän 'raise' verran (kahden luun IK).
+  // Polvet menevät eteen ja hieman ulospäin, jotta koukistus näkyy myös takaa.
+  legIK(n, raise) {
+    const A = this.bones['Reisi' + n].getWorldPosition(V());
+    const B = this.bones['Saari' + n].getWorldPosition(V());
+    const C = this.bones['Jalkatera' + n].getWorldPosition(V());
+    const l1 = A.distanceTo(B), l2 = B.distanceTo(C);
+    const T = C.add(V(0, raise, 0));
+    const dir = T.clone().sub(A);
+    const d = clamp(dir.length(), Math.abs(l1 - l2) + 1e-3, l1 + l2 - 1e-3);
+    dir.normalize();
+    const bend = V(SIDES[n] * this.cfg.hahmo.polvetUlos, 0, -1).projectOnPlane(dir).normalize();
+    const cosA = clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1);
+    const knee = A.clone().addScaledVector(dir, cosA * l1).addScaledVector(bend, Math.sqrt(1 - cosA * cosA) * l1);
+    const ankle = A.clone().addScaledVector(dir, d);
+    this.aim('Reisi' + n, knee.clone().sub(A).normalize());
+    this.aim('Saari' + n, ankle.sub(knee).normalize());
   }
 
   // Kääntää luun osoittamaan suuntaan dir. right = mihin hahmon oikean pitäisi osoittaa (kierto luun ympäri).

@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { startCamera, keepAwake } from './engine/camera.js';
-import { createPoseEngine, chooseModel, PoseTracker, LM } from './engine/pose.js';
+import { createPoseEngine, createPoseWorker, chooseModel, PoseTracker } from './engine/pose.js';
 import { Calibrator } from './engine/calibrate.js';
 import { MotionDetector } from './engine/motion.js';
 import { Avatar } from './engine/avatar.js';
@@ -22,13 +22,7 @@ const params = new URLSearchParams(location.search);
 // --- 3D-näkymä ja hahmo ---
 const world = new Scene3D($('scene'), CONFIG);
 const avatar = new Avatar(CONFIG, world.scene);
-let hahmo = CONFIG.hahmo.tiedostot[params.get('hahmo')] ? params.get('hahmo') : CONFIG.hahmo.oletus;
-async function loadCharacter(name) {
-  try { await avatar.load(name); hahmo = name; }
-  catch (err) { console.error(err); message('Hahmon lataus epäonnistui.', err.message, true); }
-  $('btnHahmo').textContent = 'Hahmo: ' + CONFIG.hahmo.nimet[hahmo];
-}
-loadCharacter(hahmo);
+avatar.load(CONFIG.hahmo.tiedosto).catch((err) => { console.error(err); message('Hahmon lataus epäonnistui.', err.message, true); });
 
 // Päällyskerros: korkeus on aina 720 yksikköä, leveys venyy näytön muodon mukaan (16:9 -> 1280).
 const view = { w: 1280, h: 720, scale: 1 };
@@ -79,8 +73,17 @@ function startCalibration() {
 }
 function setEngine(e) {
   engine = e;
-  stats.delegate = e.delegate; stats.model = e.tyyppi === 'lite' ? 'Lite' : 'Full';
+  stats.delegate = e.delegate + (e.thread ? ' · säie' : '');
+  stats.model = e.tyyppi === 'lite' ? 'Lite' : 'Full';
   $('btnKiihdytys').textContent = e.delegate;
+}
+// Tunnistus omaan säikeeseen. Jos se ei onnistu tällä laitteella, käytetään vanhaa tapaa (sama säie kuin piirto).
+async function makeEngine(delegate, tyyppi) {
+  if (CONFIG.malli.erillinenSaie && typeof OffscreenCanvas !== 'undefined') {
+    try { return await createPoseWorker(CONFIG, delegate, tyyppi); }
+    catch (err) { console.warn('Tunnistussäie ei toiminut, käytetään vanhaa tapaa:', err); }
+  }
+  return createPoseEngine(CONFIG, delegate, tyyppi);
 }
 
 async function startWithCamera() {
@@ -95,7 +98,7 @@ async function startWithCamera() {
     keepAwake();
     if (!engine) {
       message('Ladataan asennon tunnistusta', 'Ensimmäisellä kerralla tämä voi kestää puoli minuuttia.');
-      setEngine(await createPoseEngine(CONFIG));
+      setEngine(await makeEngine());
     }
     tracker.reset();
     startCalibration();
@@ -108,7 +111,7 @@ async function startWithCamera() {
 // Vaihtaa tunnistusmallin tai laskentatavan lennosta ja kalibroi uudelleen
 async function switchEngine(delegate, tyyppi, text) {
   enter('loading'); message(text);
-  try { engine.close(); setEngine(await createPoseEngine(CONFIG, delegate, tyyppi)); }
+  try { engine.close(); setEngine(await makeEngine(delegate, tyyppi)); }
   catch (err) { message('Vaihto epäonnistui: ' + err.message, '', true); engine = null; return; }
   startCalibration();
 }
@@ -133,10 +136,6 @@ $('btnSim').onclick = startSimulator;
 $('btnKalibroi').onclick = startCalibration;
 $('btnDebug').onclick = () => { debug = !debug; $('btnDebug').setAttribute('aria-pressed', String(debug)); };
 $('btnDebug').setAttribute('aria-pressed', String(debug));
-$('btnHahmo').onclick = () => {
-  const names = Object.keys(CONFIG.hahmo.tiedostot);
-  loadCharacter(names[(names.indexOf(hahmo) + 1) % names.length]);
-};
 $('btnKamera').onclick = async () => {
   facing = facing === 'environment' ? 'user' : 'environment';
   await startWithCamera();
@@ -304,6 +303,20 @@ function frame(now) {
     if (sim) {
       sim.step(dt);
       if (due) { const l = sim.landmarks(); raw = l && { landmarks: l, world: null }; vw = sim.vw; vh = sim.vh; got = true; }
+    } else if (engine && engine.thread) {
+      // Säie: otetaan valmis tulos, ja lähetetään uusi kuva heti kun säie on vapaana
+      const r = engine.take();
+      if (r && r.error) {
+        console.error(r.error);
+        if (++detectErrors === 3 && engine.delegate === 'GPU') $('btnKiihdytys').onclick();
+      } else if (r) {
+        detectErrors = 0; raw = r; got = true; vw = video.videoWidth; vh = video.videoHeight;
+        stats.inferMs += 0.1 * (r.ms - stats.inferMs);
+      }
+      if (!engine.busy && due && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
+        lastVideoTime = video.currentTime;
+        engine.submit(video, now);
+      }
     } else if (engine && due && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
       lastVideoTime = video.currentTime;
       const t0 = performance.now();
@@ -353,7 +366,7 @@ function frame(now) {
 }
 
 // Testausta ja vianetsintää varten selaimen konsolista
-window.pomp = { CONFIG, THREE, motion, calib, avatar, world, get sim() { return sim; }, get mode() { return mode; }, chooseModel };
+window.pomp = { CONFIG, THREE, motion, calib, avatar, world, get sim() { return sim; }, get mode() { return mode; }, get engine() { return engine; }, chooseModel };
 
 enter('start');
 if (params.has('sim')) startSimulator();

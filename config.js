@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.2.0 (vaihe 1b: 3D-testikenttä)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.2.1 (vaihe 1b: 3D-testikenttä)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -19,6 +19,9 @@ export const CONFIG = {
     // MediaPipe-kirjasto, kiinnitetty tarkkaan versioon
     kirjasto: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',
     tyyppi: 'auto', // 'auto' = puhelimella lite, läppärillä full · 'lite' = nopea · 'full' = tarkempi
+    erillinenSaie: true,  // tunnistus omassa säikeessä, jotta piirto ei odota sitä. false = vanha tapa (jos säie ei toimi)
+    saieAikaraja: 60,     // s: jos säie ei käynnisty tässä ajassa, käytetään vanhaa tapaa
+    tunnistusLeveys: 640, // px: kameran kuva pienennetään tähän leveyteen ennen tunnistusta (kevyempi siirtää)
     vaihdaLiteen: 5, // s: jos full-malli ei pysy tavoitevauhdissa (testi.tunnistusTavoite) näin kauan, vaihdetaan liteen
     tiedostot: {
       lite: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
@@ -117,17 +120,21 @@ export const CONFIG = {
     poissaMs: 1000, // jos hartiat tai lantio eivät näy näin kauan, pelaaja on poissa
   },
 
-  // 3D-hahmo. Hahmot ovat assets/-kansiossa, ja niillä kaikilla on sama luuranko.
+  // 3D-hahmo: Nappinalle (tehty skriptillä tyokalut/nalle_malli.py)
   hahmo: {
-    oletus: 'nalle',          // 'nalle' tai 'koira'. Osoitteella ?hahmo=koira voi kokeilla toista.
-    tiedostot: { nalle: 'assets/nalle.glb', koira: 'assets/koira.glb' },
-    nimet: { nalle: 'Nalle', koira: 'Koira' },
-    korkeus: 1.2,             // hahmon korkeus pelimaailmassa (m)
+    tiedosto: 'assets/nalle.glb',
+    korkeus: 1.6,             // hahmon korkeus pelimaailmassa (m). Suurempi = isompi ruudulla, liikkeet näkyvät paremmin.
     seurantaNopeus: 22,       // nivelten pehmennys: suurempi = tiukempi seuranta, pienempi = pehmeämpi
     syvyys: 0.7,              // 0–1, kuinka paljon kameran suuntaista liikettä (kädet eteen) näytetään
     nojaus: 0.35,             // 0–1, kuinka paljon lantio kallistuu ylävartalon mukana
     askelS: 1.3,              // lapsen sivuaskel (S), joka siirtää hahmoa yhden kaistan verran
-    hyppyKerroin: 1.6,        // hyppy näyttää näin monta kertaa korkeammalta kuin lapsen hyppy
+    hyppyKerroin: 2.0,        // hyppy näyttää näin monta kertaa korkeammalta kuin lapsen hyppy
+    hyppyKorkeus: 0.45,       // m: jokainen tunnistettu hyppy on vähintään näin korkea loikka
+    hyppyKesto: 0.45,         // s: loikan kesto
+    hyppyPolvet: 0.30,        // 0–1, kuinka paljon jalat koukistuvat ilmassa (osuus loikan korkeudesta)
+    kyykkyKerroin: 2.2,       // kyykky näyttää näin monta kertaa syvemmältä kuin lapsen kyykky
+    maxKyykky: 0.65,          // 0–1, syvin kyykky osuutena jalan pituudesta
+    polvetUlos: 0.6,          // kyykyssä polvet menevät eteen ja näin paljon sivuille (näkyy takaa)
     venytys: 0.14,            // hypyn venymis- ja laskeutumisen litistymisvoimakkuus (0 = pois)
     venytysPalautuminen: 7,   // kuinka nopeasti hahmo palautuu normaalimuotoon
     hantaKulma: 18,           // hännän heilunta asteina (juostessa kaksinkertainen)

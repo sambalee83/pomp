@@ -6,7 +6,7 @@ Lue ensin **MAARITTELY.md**. Se on projektin ainoa totuus: jos koodi tai tämä 
 
 Selaimessa toimiva liikuntapeli 6–8-vuotiaalle. Lapsi ohjaa peliä koko keholla puhelimen kameran edessä (2–3 m päässä), ja kuva näkyy televisiossa HDMI-sovittimen kautta. Neljä minipeliä yhteisen moottorin päällä: Juoksija, Hedelmäsamurai, Seinä tulee ja Maalivahti. Pelissä on elämät, mutta niiden loputtua voi jatkaa siitä mihin jäätiin, eikä kenenkään tarvitse aloittaa alusta. Lisäksi peli opettaa oikean ja vasemman (oikea = punainen, vasen = sininen).
 
-Laitteet: Samsung S23, iPhone 17 ja läppäri. Kamerakuva käsitellään vain puhelimessa, eikä mitään tallenneta tai lähetetä.
+Laitteet: iPhone 17 (pääasiallinen) ja läppäri. Samsungilla ei pelata, joten optimoidaan iPhonelle ja läppärille. Kamerakuva käsitellään vain puhelimessa, eikä mitään tallenneta tai lähetetä.
 
 ## Lukitut päätökset
 
@@ -29,11 +29,11 @@ Pieniä erillisiä tiedostoja, jotta yhden asian muuttaminen koskee vain yhtä t
 - `main.js`: sovelluksen kulku ja testikenttä.
 - `engine/`: moottori (kamera, tunnistus, kalibrointi, liikkeet, hahmo, simulaattori, Mittarit).
 - `games/`: minipelit, tulevat myöhemmissä vaiheissa.
-- `assets/`: hahmot (`koira.glb`, `nalle.glb`), sama 21 luun luuranko. Katso MAARITTELY.md "Hahmot".
-- `tyokalut/`: Blender-skriptit, joilla hahmot tehdään (Blender 5.3 asennettu, ajetaan taustalla `blender.exe -b --factory-startup --python ...`). Ei osa peliä.
+- `assets/nalle.glb`: ainoa hahmo (Nappinalle), 21 luun luuranko. Katso MAARITTELY.md "Hahmo".
+- `tyokalut/`: Blender-skripti, jolla hahmo tehdään (Blender 5.3 asennettu, ajetaan taustalla `blender.exe -b --factory-startup --python ...`). Ei osa peliä.
 - `tyyli/`: tyyliesittely (logo, värit, käyttöliittymä, tehosteet), ei osa peliä. Käytetään mallina vaiheessa 2.
 
-**Tilanne 28.11.2026:** Vaihe 1b (3D-testikenttä, versio 0.2.0) on toteutettu ja testattu läppärillä simulaattorilla. Seuraavaksi Sami testaa sen puhelimilla: tehomittari näyttää piirron ja tunnistuksen nopeuden. Sen jälkeen pidetään testisessio lapsen kanssa ja säädetään config.js:n arvot.
+**Tilanne 28.11.2026:** Vaihe 1b (3D-testikenttä) on toteutettu. Ensimmäinen iPhone-testi antoi piirto 21 / tunnistus 21 fps, koska tunnistus pysäytti piirron. Versiossa 0.2.1 tunnistus on omassa säikeessään (`engine/poseworker.js`), ja kyykky ja hyppy on korostettu. Seuraavaksi Sami testaa iPhonella. Sen jälkeen pidetään testisessio lapsen kanssa ja säädetään config.js:n arvot.
 - `engine/scene3d.js` on 3D-näkymä, `engine/avatar.js` on 3D-hahmo, ja `main.js` piirtää 3D:n päälle ohjeet, mittarit ja tehosteet 2D-kerroksena.
 - three.js 0.170.0 ladataan import mapilla (index.html).
 - Testaus tällä koneella: `python -m http.server`, sitten headless Edge (`msedge --headless=new --remote-debugging-port`) ja `?sim=1`.

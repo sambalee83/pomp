@@ -12,7 +12,7 @@
 #   - pieni pyöreä häntä (sama luuranko kuin muilla hahmoilla, ja näkyy takaa)
 #
 # Koordinaatit: X = sivu, -Y = nallen edessä, Z = ylös. Nallen oma oikea puoli on -X.
-# Mittakaava sama kuin koiralla (noin 2,1 yksikköä korkea), jotta pelin kamera sopii molemmille.
+# Malli on noin 2,1 yksikköä korkea. Peli skaalaa sen config.js:n hahmo.korkeus-arvoon.
 
 import bpy, bmesh, math, os, sys
 from mathutils import Vector, Matrix
