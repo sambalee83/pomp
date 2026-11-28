@@ -205,10 +205,10 @@ export default class Seina {
     st.textContent = `.seina-nimi b.o{color:${cfg.varit.oikea}}.seina-nimi b.v{color:${cfg.varit.vasen}}.seina-nimi b{font-weight:400}`;
     const nimi = this.nimiEl = document.createElement('div');
     nimi.className = 'nimi seina-nimi';
-    Object.assign(nimi.style, { position: 'fixed', left: '50%', top: '13%', transform: 'translateX(-50%)', zIndex: 6, pointerEvents: 'none',
+    Object.assign(nimi.style, { position: 'fixed', left: '50%', top: '13%', transform: 'translateX(-50%)', zIndex: 4, pointerEvents: 'none',
       fontSize: 'calc(var(--u, 1vw) * 5.6)', textAlign: 'center', maxWidth: '90vw', opacity: 0, whiteSpace: 'nowrap' });
     const mitta = this.mittaEl = document.createElement('div');
-    Object.assign(mitta.style, { position: 'fixed', left: '50%', bottom: '7%', transform: 'translateX(-50%)', zIndex: 6, pointerEvents: 'none',
+    Object.assign(mitta.style, { position: 'fixed', left: '50%', bottom: '7%', transform: 'translateX(-50%)', zIndex: 4, pointerEvents: 'none',
       width: 'calc(var(--u, 1vw) * 28)', height: 'calc(var(--u, 1vw) * 2.6)', borderRadius: '999px', background: 'rgba(75,42,18,.55)',
       boxShadow: '0 0 0 calc(var(--u, 1vw) * .35) var(--ruskea, #4B2A12)', overflow: 'hidden', opacity: 0, transition: 'opacity .25s' });
     const taytto = this.tayttoEl = document.createElement('div');

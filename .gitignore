@@ -1,1 +1,3 @@
 __pycache__/
+# Kuvageneraattorin raakakuvat (isot): peliin menevät vain assets/ui/*.webp
+assets/ui/raaka/

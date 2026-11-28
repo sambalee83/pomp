@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.3.2 (Juoksija, viive, uusi pelaaja)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.4.0 (uudet grafiikat ja fontit)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -244,7 +244,7 @@ export const CONFIG = {
     loppuHuomioAika: 10,   // s, ajastinpalkki muuttuu punertavaksi tämän jälkeen
     konfettiMaara: 28,     // kappaletta uuden ennätyksen konfetissa
     konfettiKesto: 2200,   // ms
-    valikkoRivit: [67, 41], // %, valikon tiilten korkeus polulla (vuorotellen alhaalla ja ylhäällä)
+    karttaPaikat: [[29.8, 68.5], [43.5, 56.5], [54.1, 46.8], [75.2, 20.5]], // %, pelien kivet kartan aukioilla (x, y), kartta = assets/ui/kartta.webp
     asetusValinnat: {      // vanhempien asetusvalinnat
       kierroksenPituus: [60, 75, 90],
       vaikeus: ['helppo', 'normaali', 'vaikea'],

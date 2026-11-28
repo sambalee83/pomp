@@ -18,7 +18,7 @@ import { Storage } from './engine/storage.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('cam'), canvas = $('stage'), ctx = canvas.getContext('2d');
-const FONT = 'Fredoka, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif';
+const FONT = 'Nunito, "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif';
 const C = { minttu: '#3DE0B0', kerma: '#FFF4D6', paneeli: 'rgba(21, 11, 56, 0.72)', ...CONFIG.varit };
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const params = new URLSearchParams(location.search);

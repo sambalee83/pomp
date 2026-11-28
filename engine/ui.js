@@ -10,27 +10,12 @@ const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls)
 // Animaatio vain jos liike sallittu (Web Animations: vain transform/opacity)
 const anim = (e, kf, opt) => (!VAHENNETTY && e.animate ? e.animate(kf, opt) : null);
 
-// Puinen 4-reikäinen nappi (pistekuvake)
-const NAPPI = '<svg class="nappi-kuva" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14" fill="#E9A64B" stroke="#8A4B14" stroke-width="2.5"/><circle cx="16" cy="16" r="10" fill="none" stroke="#B8702A" stroke-width="1.6"/><g fill="#5B2E0A"><circle cx="12" cy="12" r="1.9"/><circle cx="20" cy="12" r="1.9"/><circle cx="12" cy="20" r="1.9"/><circle cx="20" cy="20" r="1.9"/></g></svg>';
-const SYDAN = '<svg viewBox="0 0 32 30" aria-hidden="true"><path d="M16 28S2 19 2 10.5C2 6 5.5 3 9.2 3c3 0 5.2 1.8 6.8 4.2C17.6 4.8 19.8 3 22.8 3 26.5 3 30 6 30 10.5 30 19 16 28 16 28z" fill="currentColor" stroke="#5B1020" stroke-width="2.2" stroke-linejoin="round"/><path d="M8 9.5c.6-1.8 2-2.6 3.6-2.6" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2" stroke-linecap="round"/></svg>';
+// Kuvat (assets/ui, tehty kuvageneraattorilla ja tyokalut/kuvat_valmiiksi.py:llä). Sydän ja tähti ovat CSS-taustakuvia.
+const KUVAT = 'assets/ui/';
+const NAPPI = '<img class="nappi-kuva" src="' + KUVAT + 'kolikko.webp" alt="">';
+const SYDAN = '';
 const TASSU = (vari) => '<svg viewBox="0 0 48 48" aria-hidden="true"><g fill="' + vari + '" stroke="#fff" stroke-width="3" stroke-linejoin="round"><ellipse cx="24" cy="31" rx="13" ry="11"/><circle cx="9" cy="21" r="5.5"/><circle cx="18" cy="11" r="5.5"/><circle cx="30" cy="11" r="5.5"/><circle cx="39" cy="21" r="5.5"/></g></svg>';
-const TAHTI = '<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 3l6.2 13.300 14.500 1.800-10.700 10 2.800 14.400L24 35.200 11.200 42.500 14 28.100 3.300 18.100l14.500-1.800z" fill="currentColor" stroke="#7A4A08" stroke-width="3" stroke-linejoin="round"/></svg>';
-
-// Kartan maisema: vesi, saari, kukkulat, puut, pilvet ja ommeltu polku (viewBox 1600x900, kartta on aina 16:9)
-const KARTTA_SVG = '<svg class="maisema" viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true">' +
-  '<defs><linearGradient id="vesi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fe0e8"/><stop offset="1" stop-color="#2aa7c4"/></linearGradient>' +
-  '<linearGradient id="nurmi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd45a"/><stop offset="1" stop-color="#4fa83d"/></linearGradient></defs>' +
-  '<rect width="1600" height="900" fill="url(#vesi)"/>' +
-  '<g fill="#fff" opacity=".18"><ellipse cx="200" cy="820" rx="120" ry="14"/><ellipse cx="1380" cy="850" rx="160" ry="14"/><ellipse cx="800" cy="880" rx="140" ry="10"/></g>' +
-  '<path d="M90 520C60 360 250 200 470 190 640 100 980 90 1180 180 1440 220 1560 380 1520 560 1490 740 1200 820 960 810 700 860 400 830 230 770 140 730 105 610 90 520z" fill="#f3e3b0"/>' +
-  '<path d="M125 520C105 380 270 240 480 225 650 135 980 125 1170 215 1400 250 1520 390 1480 550 1450 715 1190 785 960 775 710 825 420 795 260 735 170 700 140 600 125 520z" fill="url(#nurmi)"/>' +
-  '<g fill="#6cbc47"><ellipse cx="380" cy="330" rx="170" ry="80"/><ellipse cx="900" cy="250" rx="220" ry="90"/><ellipse cx="1320" cy="400" rx="150" ry="80"/><ellipse cx="640" cy="730" rx="200" ry="50"/></g>' +
-  '<g fill="#3f8f35"><circle cx="230" cy="470" r="40"/><circle cx="1420" cy="570" r="44"/><circle cx="480" cy="700" r="34"/><circle cx="1120" cy="710" r="38"/><circle cx="740" cy="215" r="30"/><circle cx="280" cy="640" r="30"/><circle cx="1230" cy="290" r="34"/></g>' +
-  '<g fill="#7a4a22"><rect x="224" y="500" width="12" height="22"/><rect x="1414" y="600" width="12" height="22"/><rect x="474" y="728" width="12" height="20"/><rect x="1114" y="740" width="12" height="20"/><rect x="274" y="666" width="12" height="18"/></g>' +
-  '<path d="%POLKU%" fill="none" stroke="#c99a5b" stroke-width="46" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>' +
-  '<path d="%POLKU%" fill="none" stroke="#fff4d6" stroke-width="5" stroke-linecap="round" stroke-dasharray="4 20"/>' +
-  '<g class="pilvet" fill="#fff" opacity=".95"><g class="pilvi p1"><ellipse cx="260" cy="110" rx="90" ry="34"/><ellipse cx="320" cy="88" rx="60" ry="32"/><ellipse cx="205" cy="96" rx="46" ry="26"/></g>' +
-  '<g class="pilvi p2"><ellipse cx="1350" cy="90" rx="100" ry="34"/><ellipse cx="1400" cy="66" rx="56" ry="30"/><ellipse cx="1290" cy="76" rx="48" ry="26"/></g></g></svg>';
+const TAHTI = '';
 
 const VIHJE_VARI = { left: 'vasen', right: 'oikea', hold: 'ok', done: 'ok' }; // muut: huomio (keltainen)
 
@@ -99,20 +84,15 @@ export class UI {
 
   valikko(pelit, onValinta) {
     this.piilotaKierros(); this.vihjeEl.hidden = true; this.audio.musiikki(false);
-    const n = pelit.length, R = ASETUKSET.valikkoRivit;
-    const pos = pelit.map((_, i) => ({ x: n > 1 ? 15 + i * (70 / (n - 1)) : 50, y: R[i % R.length] }));
-    let d = '';
-    pos.forEach((p, i) => {
-      const X = p.x * 16, Y = p.y * 9;
-      if (i === 0) { d += 'M' + X + ' ' + Y; return; }
-      const q = pos[i - 1], x0 = q.x * 16, y0 = q.y * 9;
-      d += ' C' + (x0 + (X - x0) * 0.55) + ' ' + y0 + ' ' + (x0 + (X - x0) * 0.45) + ' ' + Y + ' ' + X + ' ' + Y;
-    });
-    const tiilet = pelit.map((p, i) => '<div class="tiili" style="left:' + pos[i].x + '%;top:' + pos[i].y + '%">' +
-      puu(p.id, '<span class="nro">' + (i + 1) + '</span><span class="kuva">' + p.kuvake + '</span><span class="pnimi">' + p.nimi + '</span>' +
-        '<span class="paras">' + NAPPI + '<b>' + (p.ennatys || 0) + '</b></span>', 'tiilinappi') + '</div>').join('');
-    const r = this.nayta('valikko', '<div class="kartta">' + KARTTA_SVG.split('%POLKU%').join(d) +
-      '<div class="otsikkotaulu"><span>Pomp!</span></div>' + tiilet + '</div>');
+    const P = ASETUKSET.karttaPaikat;
+    const tiilet = pelit.map((p, i) => {
+      const [x, y] = P[i % P.length];
+      return '<div class="tiili" style="left:' + x + '%;top:' + y + '%">' +
+        puu(p.id, '<span class="nro">' + (i + 1) + '</span><img class="ikoni" src="' + KUVAT + 'ikoni_' + p.id + '.webp" alt="">' +
+          '<span class="pnimi">' + p.nimi + '</span><span class="paras">' + NAPPI + '<b>' + (p.ennatys || 0) + '</b></span>', 'tiilinappi') + '</div>';
+    }).join('');
+    const r = this.nayta('valikko', '<div class="kartta"><img class="maisema" src="' + KUVAT + 'kartta.webp" alt="">' +
+      '<img class="logo-kuva otsikkologo" src="' + KUVAT + 'logo.webp" alt="Pomp!">' + tiilet + '</div>');
     r.querySelectorAll('.puu').forEach((b) => this.rekisteroi(b, () => onValinta(b.dataset.id)));
   }
 
