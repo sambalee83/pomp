@@ -79,7 +79,7 @@ Kaikki raja-arvot suhteutetaan **hartialeveyteen (S)** pikseleinä. Näin tunnis
 | Hyppy | Lantio nousee perustason yläpuolelle ja molemmat nilkat nousevat samaan aikaan. | 0,30 · S |
 | Kyykky | Lantio laskee perustason alapuolelle. | 0,50 · S, vähintään 200 ms |
 | Sivuaskel / kaista | Lantion keskikohdan vaakasijainti. Hystereesi estää välkkymisen. | ± 0,80 · S |
-| Juoksu paikallaan | Jalkojen korkeusero vuorottelee. Askeltahti määrää nopeuden. | 0,22 · S, vähintään 1,5 askelta/s |
+| Juoksu paikallaan | Kumpikin jalka lasketaan erikseen, kun se nousee toista ylemmäs. Tarkkaa vuorottelua ei vaadita (epäsymmetrinen juoksu toimii). Tahti lasketaan saman jalan askelväleistä. Askeltahti määrää nopeuden. | 0,15 · S, vähintään 1,5 askelta/s |
 | Käden piste | Ranteesta kyynärvarren suuntaan, jotta osumapiste on kämmenessä. | – |
 | Keruu | Käden piste kohteen alueella, nopeutta ei vaadita. | säde 0,4 · S |
 | Viipalointi | Käden piste kulkee kohteen läpi riittävällä nopeudella. | yli 2 · S / s |
@@ -129,7 +129,7 @@ Jokainen minipeli on 60–90 s kierros, jonka lopussa näytetään pisteet ja li
 
 Hahmo juoksee kolmikaistaista polkua eteenpäin, kuvattuna takaapäin.
 
-- **Eteneminen**: juoksu paikallaan liikuttaa maailmaa, tahti määrää nopeuden. Asetuksista vaihtoehtona automaattinen eteneminen.
+- **Eteneminen**: oletuksena automaattinen, joten peliä voi pelata ilman juoksua. Juoksu paikallaan on turbo: nalle kiihdyttää ja timantteja kertyy enemmän. Juoksuaskeleet lasketaan yhteenvetoon. (Päätetty 28.11.2026.)
 - **Esteet**: matala aita → hyppy, roikkuva palkki → kyykky, kivi kaistalla → sivuaskel.
 - **Timantit** kerätään käsillä. Osa on korkealla, jolloin pitää kurottaa tai hypätä.
 - **Lisävoimat** polulla: magneetti, kilpi, hidastus.
@@ -196,7 +196,7 @@ Pelissä on yksi hahmo, **Nappinalle** (assets/nalle.glb). Se on rakennettu mall
 - **Oikea = punainen, vasen = sininen** myös hahmossa: tassut ja kengät.
 - **Koko**: pelimaailmassa 1,6 m (config.js hahmo.korkeus), jotta liikkeet erottuvat hyvin.
 - **Kädet ylettyvät pään yli**, kun ne nostetaan suoraan ylös.
-- **Liikkeet korostetaan**, koska takaa kuvattuna ne näyttäisivät muuten pieniltä: kyykky laskee vartaloa enemmän kuin lapsen oma kyykky (polvet koukistuvat eteen ja sivuille), ja jokainen tunnistettu hyppy on selvä loikka jalat koukussa. Voimakkuus säädetään config.js:ssä.
+- **Liikkeet korostetaan**, koska takaa kuvattuna ne näyttäisivät muuten pieniltä: kyykky laskee vartaloa enemmän kuin lapsen oma kyykky (polvet koukistuvat eteen ja sivuille), ja ylävartalo kumartuu eteen ja pää painuu, jolloin kyykky näyttää väistöltä. Jokainen tunnistettu hyppy on selvä loikka jalat koukussa. Voimakkuus säädetään config.js:ssä.
 
 ## Oikea ja vasen
 
@@ -243,6 +243,8 @@ Vaihe 1b on toteutettu, ja 2D-testikenttä on korvattu kokonaan. Ensimmäinen iP
 - **Tunnistusmalli valitaan automaattisesti**: puhelimella Lite, läppärillä Full. Jos Full ei pysy tavoitevauhdissa, peli vaihtaa itse Liteen.
 - **Tehomittari** testikentän vasemmassa yläkulmassa. Vihreä tarkoittaa, että tavoite täyttyy (config.js testi).
 - 28.11.2026 päätetty: Samsungilla ei pelata, ja Nappinalle on ainoa hahmo (koira poistettu).
+- Versio 0.2.1 iPhonella: piirto 60, tunnistus 30. Tehotavoite täyttyy.
+- Versio 0.2.2: kyykyssä kumarrus. Juoksun tunnistus korjattu: vanha vaati tarkkaa vuorottelua ja pysähtyi epäsymmetrisessä tai matalassa juoksussa (simulaattoritestissä 38–100 % ajasta pysähdyksissä), uusi juoksee niissä tasaisesti.
 
 Minipelien rajapinta: pelit lukevat `motion.state` (hyppy, kyykky, kaista, juoksun vauhti, kädet kehoyksiköissä) ja `motion.takeEvents()` (jump, land, squat, squatEnd, lane, step, pauseGesture, lost, found). Raakapisteisiin ei kosketa.
 

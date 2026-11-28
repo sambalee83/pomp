@@ -36,7 +36,8 @@ export class MotionDetector {
     this.k = 1;            // mittakaavakerroin, jos lapsi siirtyy lähemmäs tai kauemmas
     this.lastT = null; this.prevOff = null; this.vel = 0; this.stuckMs = 0; this.stuckRef = null; this.rebasing = false; this.lostMs = 0;
     this.jumpStartT = 0; this.jumpEndT = -1e9; this.jumpPeak = 0; this.squatMs = 0;
-    this.diff = 0; this.lastSide = 0; this.stepTimes = [];
+    this.diff = 0; this.stepTimes = [];
+    this.legSteps = { vasen: [], oikea: [] }; this.armed = { vasen: true, oikea: true };
     this.pauseMs = 0; this.pauseFired = false;
     this.prevPalm = { left: null, right: null };
     const s = this.state;
@@ -175,26 +176,44 @@ export class MotionDetector {
     };
     const liftL = lift(LM.L_ANKLE, LM.L_KNEE, LM.L_HIP, cal.ankleL, cal.kneeL);
     const liftR = lift(LM.R_ANKLE, LM.R_KNEE, LM.R_HIP, cal.ankleR, cal.kneeR);
+    // Askel lasketaan kummallekin jalalle erikseen: jalka nousee toista selvästi ylemmäs.
+    // Saman jalan seuraava askel lasketaan vasta, kun se on laskeutunut takaisin (ero pieneni).
+    // Tarkkaa vuorottelua ei vaadita, koska moni juoksee epäsymmetrisesti: heikomman jalan
+    // jääminen kynnyksen alle ei saa pysäyttää juoksua.
     if (liftL !== null && liftR !== null && !s.jump.active) {
       this.diff += 0.6 * ((liftL - liftR) - this.diff);
-      let side = 0;
-      if (this.diff > j.askelKynnys && this.lastSide !== 1) side = 1;
-      else if (this.diff < -j.askelKynnys && this.lastSide !== -1) side = -1;
-      if (side) {
-        this.lastSide = side;
-        this.stepTimes.push(tMs);
-        s.counters.steps++;
-        this.emit('step', { side: side === 1 ? 'vasen' : 'oikea' });
+      const rearm = j.askelKynnys * j.laskeutuminen;
+      for (const [side, d] of [['vasen', this.diff], ['oikea', -this.diff]]) {
+        if (d < rearm) this.armed[side] = true;
+        else if (d > j.askelKynnys && this.armed[side]) {
+          this.armed[side] = false;
+          this.legSteps[side].push(tMs);
+          this.stepTimes.push(tMs);
+          s.counters.steps++;
+          this.emit('step', { side });
+        }
       }
     } else if (s.jump.active) this.diff = 0;
     while (this.stepTimes.length && tMs - this.stepTimes[0] > j.ikkunaMs) this.stepTimes.shift();
+    for (const side in this.legSteps) {
+      const a = this.legSteps[side];
+      while (a.length && tMs - a[0] > j.ikkunaMs) a.shift();
+    }
     const n = this.stepTimes.length;
     const lastStep = n ? this.stepTimes[n - 1] : -1e9;
     // Hypyn aikana askelia ei voi tulla, joten hyppy ei saa katkaista juoksua
     const idle = tMs - Math.max(lastStep, s.jump.active ? tMs : this.jumpEndT);
+    // Tahti saman jalan peräkkäisten askelten väleistä (yksi väli = kaksi askelta). Mediaani kestää yksittäiset virheet.
+    const gaps = [];
+    for (const side in this.legSteps) {
+      const a = this.legSteps[side];
+      for (let i = 1; i < a.length; i++) gaps.push(a[i] - a[i - 1]);
+    }
     let cadence = 0;
-    if (n >= 3 && idle <= j.pysahdysMs) cadence = (n - 1) / ((lastStep - this.stepTimes[0]) / 1000);
-    if (idle > j.pysahdysMs) this.lastSide = 0;
+    if (n >= 3 && gaps.length && idle <= j.pysahdysMs) {
+      gaps.sort((x, y) => x - y);
+      cadence = 2000 / gaps[gaps.length >> 1];
+    }
     s.run.cadence = cadence;
     s.run.active = cadence >= j.minTahti;
     const target = s.run.active

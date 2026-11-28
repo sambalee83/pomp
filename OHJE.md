@@ -51,7 +51,10 @@ Kaikki raja-arvot ovat tiedostossa `config.js` selityksineen. Yleisimmät:
 | --- | --- |
 | Hypyt eivät tunnistu | `hyppy.kynnys` pienemmäksi (0.30 → 0.22) |
 | Vääriä hyppyjä | `hyppy.kynnys` suuremmaksi |
-| Juoksu ei tunnistu | `juoksu.askelKynnys` pienemmäksi (0.22 → 0.15) |
+| Juoksu ei tunnistu | `juoksu.askelKynnys` pienemmäksi (0.15 → 0.12) |
+| Seisoessa tulee vääriä juoksuaskelia | `juoksu.askelKynnys` suuremmaksi (0.15 → 0.20) |
+| Juoksuvauhti heittelee | `juoksu.nopeusTau` suuremmaksi (0.4 → 0.7) |
+| Kyykyn kumarrus liian vähän tai paljon | `hahmo.kumarrus` (asteina) |
 | Kyykky vaatii liian syvän | `kyykky.kynnys` pienemmäksi (0.50 → 0.40) |
 | Sivuaskel vaatii liian pitkän | `kaista.raja` pienemmäksi (0.80 → 0.60) |
 | Hahmo tärisee | `pehmennys.minCutoff` pienemmäksi (1.2 → 0.8) |

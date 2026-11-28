@@ -126,6 +126,14 @@ export class Avatar {
       if (pose.pts[LM.L_EAR].v > 0.3 && pose.pts[LM.R_EAR].v > 0.3) {
         this.aim('Paa', head, P(LM.R_EAR).clone().sub(P(LM.L_EAR)));
       }
+      // Kyykyssä ylävartalo kumartuu eteen ja pää painuu: näyttää selvästi väistöltä
+      if (st && st.present && st.hipOffset < 0) {
+        const f = clamp(-st.hipOffset * this.metersPerS(motion) * H.kyykkyKerroin / (this.legRest * H.maxKyykky), 0, 1);
+        const a = -THREE.MathUtils.degToRad(H.kumarrus) * f;
+        this.lean('Selka', a * 0.55);
+        this.lean('Rinta', a * 0.45);
+        this.lean('Paa', -THREE.MathUtils.degToRad(H.kumarrusPaa) * f);
+      }
       const vis = this.cfg.pehmennys.nakyvyysRaja;
       for (const n in LIMBS) {
         const [a, b] = LIMBS[n];
@@ -192,6 +200,16 @@ export class Avatar {
   metersPerS(motion) {
     const c = motion.cal;
     return this.cfg.hahmo.korkeus * 0.85 / Math.max(1, c.bodyH / c.S);
+  }
+
+  // Kallistaa luuta eteen (negatiivinen kulma) tai taakse hahmon oman sivuakselin ympäri
+  lean(n, ang) {
+    const b = this.bones[n];
+    const axis = this.right.Lantio.clone().applyQuaternion(this.bones.Lantio.getWorldQuaternion(new THREE.Quaternion()));
+    const pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
+    const q = new THREE.Quaternion().setFromAxisAngle(axis, ang);
+    b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq));
+    b.updateMatrixWorld(true);
   }
 
   // Jalan koukistus: nilkka nostetaan lantiota kohti määrän 'raise' verran (kahden luun IK).

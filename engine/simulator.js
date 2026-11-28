@@ -11,6 +11,7 @@ export class Simulator {
     this.S = 105;          // hartialeveys pikseleinä
     this.noise = 0.8;      // tärinä pikseleinä, jäljittelee kameran epätarkkuutta
     this.cadence = 3.2;    // juoksun tahti, askelta/s
+    this.liftScale = { L: 1, R: 1 }; // jalkojen nousun korkeus juostessa (testeissä epäsymmetrinen juoksija)
     this.input = { lane: 0, squat: false, run: false, handsUp: false, hidden: false, right: null, left: null };
     this.x = 0; this.squat = 0; this.jumpT = -1; this.phase = 0; this.up = 0;
   }
@@ -33,8 +34,8 @@ export class Simulator {
     const cx = this.vw / 2 + this.x, ground = this.vh * 0.9;
     const air = this.jumpT >= 0 ? 4 * (this.jumpT / 0.5) * (1 - this.jumpT / 0.5) : 0;
     const jy = -0.75 * S * air, sq = 0.8 * S * this.squat;
-    const liftL = i.run ? Math.max(0, Math.sin(this.phase)) : 0;
-    const liftR = i.run ? Math.max(0, -Math.sin(this.phase)) : 0;
+    const liftL = i.run ? Math.max(0, Math.sin(this.phase)) * this.liftScale.L : 0;
+    const liftR = i.run ? Math.max(0, -Math.sin(this.phase)) * this.liftScale.R : 0;
     const bob = i.run ? -0.03 * S : 0;
 
     // Rakennetaan ruudun (peilatuissa) koordinaateissa: lapsen vasen puoli on ruudun vasemmalla.

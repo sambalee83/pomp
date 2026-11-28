@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.2.1 (vaihe 1b: 3D-testikenttä)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.2.2 (vaihe 1b: 3D-testikenttä)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -96,14 +96,15 @@ export const CONFIG = {
   },
 
   juoksu: {
-    askelKynnys: 0.22,  // jalkojen korkeusero (S), joka lasketaan askeleeksi. Pienennä, jos juoksu ei tunnistu.
+    askelKynnys: 0.15,  // jalkojen korkeusero (S), joka lasketaan askeleeksi. Pienennä, jos juoksu ei tunnistu.
+    laskeutuminen: 0.35, // jalan pitää laskeutua alle tämän osuuden kynnyksestä, ennen kuin sen seuraava askel lasketaan
     polviKerroin: 1.6,  // jos nilkat eivät näy, käytetään polvia ja kerrotaan tällä
-    ikkunaMs: 1500,     // askeltahti lasketaan näin pitkältä ajalta
-    pysahdysMs: 600,    // jos askelta ei tule tässä ajassa, juoksu on loppunut
+    ikkunaMs: 2000,     // askeltahti lasketaan näin pitkältä ajalta
+    pysahdysMs: 1000,   // jos askelta ei tule tässä ajassa, juoksu on loppunut
     minTahti: 1.5,      // askelta/s, tästä alkaen "juoksee"
     maxTahti: 4.0,      // askelta/s, täysi vauhti
     minNopeus: 0.35,    // vauhti (0–1) heti kun juoksu alkaa
-    nopeusTau: 0.25,    // s, vauhdin pehmennys
+    nopeusTau: 0.4,     // s, vauhdin pehmennys (suurempi = tasaisempi, mutta reagoi hitaammin)
   },
 
   kadet: {
@@ -135,6 +136,8 @@ export const CONFIG = {
     kyykkyKerroin: 2.2,       // kyykky näyttää näin monta kertaa syvemmältä kuin lapsen kyykky
     maxKyykky: 0.65,          // 0–1, syvin kyykky osuutena jalan pituudesta
     polvetUlos: 0.6,          // kyykyssä polvet menevät eteen ja näin paljon sivuille (näkyy takaa)
+    kumarrus: 35,             // astetta: syvässä kyykyssä ylävartalo kumartuu näin paljon eteen
+    kumarrusPaa: 15,          // astetta: pää painuu lisäksi näin paljon
     venytys: 0.14,            // hypyn venymis- ja laskeutumisen litistymisvoimakkuus (0 = pois)
     venytysPalautuminen: 7,   // kuinka nopeasti hahmo palautuu normaalimuotoon
     hantaKulma: 18,           // hännän heilunta asteina (juostessa kaksinkertainen)
