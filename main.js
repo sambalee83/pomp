@@ -11,6 +11,10 @@ import { Avatar } from './engine/avatar.js';
 import { Scene3D } from './engine/scene3d.js';
 import { Simulator, attachSimControls, SIM_HELP } from './engine/simulator.js';
 import { drawDebug } from './engine/debug.js';
+import { Round } from './engine/round.js';
+import { UI } from './engine/ui.js';
+import { Audio } from './engine/audio.js';
+import { Storage } from './engine/storage.js';
 
 const $ = (id) => document.getElementById(id);
 const video = $('cam'), canvas = $('stage'), ctx = canvas.getContext('2d');
@@ -21,7 +25,10 @@ const params = new URLSearchParams(location.search);
 
 // --- 3D-näkymä ja hahmo ---
 const world = new Scene3D($('scene'), CONFIG);
-const avatar = new Avatar(CONFIG, world.scene);
+const avatar = new Avatar(CONFIG, world.content);
+const storage = new Storage(CONFIG);
+const audio = new Audio(CONFIG, () => storage.asetukset());
+const ui = new UI(CONFIG, { audio, storage });
 avatar.load(CONFIG.hahmo.tiedosto).catch((err) => { console.error(err); message('Hahmon lataus epäonnistui.', err.message, true); });
 
 // Päällyskerros: korkeus on aina 720 yksikköä, leveys venyy näytön muodon mukaan (16:9 -> 1280).
@@ -39,13 +46,15 @@ resize();
 const toView = (v) => world.project(v, view.w, view.h);
 
 // --- Tila ---
-let mode = 'start';           // 'start' | 'loading' | 'calibrate' | 'lab'
+let mode = 'start';           // 'start' | 'loading' | 'calibrate' | 'menu' | 'round' | 'lab'
 let facing = CONFIG.kamera.oletus;
 let engine = null, sim = null, pose = null;
 let debug = params.has('debug'), paused = false, doneAt = 0;
 const tracker = new PoseTracker(CONFIG);
 const calib = new Calibrator(CONFIG);
 const motion = new MotionDetector(CONFIG);
+const round = new Round({ cfg: CONFIG, THREE, ui, audio, storage, motion, world, avatar, asetukset: {} });
+const games = {};             // ladatut pelit: id -> luokka
 const stats = { fps: 60, poseFps: 0, inferMs: 0, delegate: '–', model: '–' };
 const flash = { jump: 0, squat: 0, step: 0 };
 const trails = { left: [], right: [] };
@@ -63,13 +72,47 @@ function enter(next) {
   mode = next;
   show('alku', mode === 'start');
   show('viesti', mode === 'loading');
-  show('tyokalut', mode === 'calibrate' || mode === 'lab');
-  show('simohje', !!sim && (mode === 'calibrate' || mode === 'lab'));
+  show('tyokalut', mode === 'calibrate' || mode === 'lab' || mode === 'menu');
+  show('simohje', !!sim && mode !== 'start' && mode !== 'loading');
+  world.path.visible = mode === 'lab' || mode === 'calibrate';
   $('btnKamera').hidden = !!sim; $('btnKiihdytys').hidden = !!sim;
 }
 function startCalibration() {
+  if (round.tila !== 'ei') { round.sulje(); round.tila = 'ei'; }
+  ui.piilotaKaikki();
+  world.setCamera();
   calib.reset(); paused = false; doneAt = 0;
   enter('calibrate');
+}
+
+// --- Pelit ja valikko ---
+async function loadGame(id) {
+  if (!games[id]) games[id] = (await import('./games/' + id + '.js')).default;
+  return games[id];
+}
+async function openMenu() {
+  enter('menu');
+  world.setCamera();
+  const list = [];
+  for (const id of CONFIG.pelit) {
+    try { const G = await loadGame(id); list.push({ id, nimi: G.nimi, kuvake: G.kuvake, ennatys: storage.ennatys(id) }); }
+    catch (err) { console.warn('Peliä ei voitu ladata:', id, err); }
+  }
+  ui.valikko(list, (id) => startGame(id));
+}
+async function startGame(id) {
+  let G;
+  try { G = await loadGame(id); } catch (err) { console.error(err); message('Pelin lataus epäonnistui.', err.message, true); return; }
+  enter('round');
+  ui.piilotaKaikki();
+  world.setCamera(G.kamera === 'edesta' ? { tila: 'edesta', ...CONFIG.kamera3d.edesta } : {});
+  round.ctx.asetukset = storage.asetukset();
+  round.begin(G, () => openMenu());
+}
+function afterCalibration() {
+  if (params.has('testi')) enter('lab');
+  else if (params.get('peli')) startGame(params.get('peli'));
+  else openMenu();
 }
 function setEngine(e) {
   engine = e;
@@ -130,9 +173,9 @@ function startSimulator() {
 }
 
 $('versio').textContent = 'versio ' + CONFIG.versio;
-$('btnAloita').onclick = startWithCamera;
+$('btnAloita').onclick = () => { audio.avaa(); startWithCamera(); };
 $('btnUudelleen').onclick = startWithCamera;
-$('btnSim').onclick = startSimulator;
+$('btnSim').onclick = () => { audio.avaa(); startSimulator(); };
 $('btnKalibroi').onclick = startCalibration;
 $('btnDebug').onclick = () => { debug = !debug; $('btnDebug').setAttribute('aria-pressed', String(debug)); };
 $('btnDebug').setAttribute('aria-pressed', String(debug));
@@ -157,21 +200,10 @@ function rrect(x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 
-// --- Kalibrointi: ohje ruudun yläreunassa, hahmo matkii jo taustalla ---
 const HINTS = {
   none: 'Tule kameran eteen', feet: 'Jalat eivät näy. Astu kauemmas.', near: 'Astu kauemmas', far: 'Tule lähemmäs',
   left: 'Siirry vasemmalle', right: 'Siirry oikealle', still: 'Seiso paikallaan', hold: 'Hyvä! Pysy paikallaan', done: 'Valmista!',
 };
-function drawCalibration() {
-  map = null;
-  const st = calib.status;
-  const tone = st === 'left' ? C.vasen : st === 'right' ? C.oikea : (st === 'hold' || st === 'done') ? C.minttu : C.kerma;
-  ctx.fillStyle = C.paneeli; rrect(view.w / 2 - 330, 28, 660, 112, 56); ctx.fill();
-  const arrow = st === 'left' ? '←  ' : '', arrowR = st === 'right' ? '  →' : '';
-  text(arrow + HINTS[st] + arrowR, view.w / 2, 70, 40, tone, 'center', 700);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.18)'; rrect(view.w / 2 - 250, 104, 500, 16, 8); ctx.fill();
-  if (calib.progress > 0) { ctx.fillStyle = C.minttu; rrect(view.w / 2 - 250, 104, Math.max(16, 500 * calib.progress), 16, 8); ctx.fill(); }
-}
 
 // --- Testikenttä: mittarit ja tehosteet 3D-näkymän päällä ---
 function drawLab(dt) {
@@ -288,13 +320,25 @@ function handleEvents() {
   }
 }
 
+// Lapsen kädet ruudun pikseleinä eleohjausta varten (kehoyksiköistä, ks. config valikko)
+function handsOnScreen() {
+  if (!motion.cal || !motion.state.present || (mode !== 'menu' && mode !== 'round')) return [];
+  const V = CONFIG.valikko, W = window.innerWidth, H = window.innerHeight;
+  return ['left', 'right'].map((n) => {
+    const h = motion.state.hands[n];
+    return { puoli: n === 'right' ? 'oikea' : 'vasen', nakyy: h.visible,
+      x: W / 2 + h.x / V.kasiLeveys * W / 2, y: (h.y - V.kasiYla) / (V.kasiAla - V.kasiYla) * H };
+  });
+}
+const frameEvents = [];
+
 // --- Pääsilmukka ---
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
   if (dt > 0) stats.fps += 0.05 * (1 / dt - stats.fps);
-  const active = mode === 'calibrate' || mode === 'lab';
+  const active = mode === 'calibrate' || mode === 'lab' || mode === 'menu' || mode === 'round';
 
   // 1. Uusi asento kamerasta tai simulaattorista
   if (active) {
@@ -337,36 +381,48 @@ function frame(now) {
         if (calib.update(pose, now) === 'done' && !doneAt) { doneAt = now; motion.setCalibration(calib.result); }
       } else {
         motion.update(pose, now);
-        handleEvents();
+        if (mode === 'lab') handleEvents();
+        else frameEvents.push(...motion.takeEvents());
       }
     }
-    if (mode === 'calibrate' && doneAt && now - doneAt > 700) { doneAt = 0; enter('lab'); }
+    if (mode === 'calibrate' && doneAt && now - doneAt > 700) { doneAt = 0; afterCalibration(); }
 
     // Tarkka full-malli on liian raskas tälle laitteelle: vaihdetaan kevyeen
     slowPoseS = engine && engine.tyyppi === 'full' && mode === 'lab' && stats.poseFps < CONFIG.testi.tunnistusTavoite ? slowPoseS + dt : 0;
     if (slowPoseS > CONFIG.malli.vaihdaLiteen) { slowPoseS = 0; switchEngine(engine.delegate, 'lite', 'Vaihdetaan kevyempään tunnistukseen'); }
   }
 
-  // 2. 3D: hahmo ja maailma
-  const lab = mode === 'lab' && motion.cal;
+  // 2. Kierros ja valikot: tapahtumat, tauko, eleohjaus
+  if (mode === 'round') {
+    for (const e of frameEvents) {
+      if (e.type === 'pauseGesture') round.tauko(round.tila !== 'tauko');
+      else if (e.type === 'lost') round.tauko(true);
+    }
+    round.update(dt, frameEvents);
+  }
+  frameEvents.length = 0;
+  if (mode === 'calibrate') ui.vihje(HINTS[calib.status], calib.status, calib.progress);
+  ui.update(dt, handsOnScreen());
+
+  // 3. 3D: hahmo ja maailma
+  const lab = (mode === 'lab' || mode === 'round' || mode === 'menu') && motion.cal;
   avatar.update(active ? pose : null, lab ? motion : null, dt);
-  world.update(dt, avatar.x, lab && motion.state.present ? motion.state.lane : null, lab ? motion.state.run.speed : 0);
+  world.update(dt, avatar.x, mode === 'lab' && motion.state.present ? motion.state.lane : null, mode === 'lab' ? motion.state.run.speed : 0);
   world.render();
 
   // 3. Päällyskerros
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(view.scale, 0, 0, view.scale, 0, 0);
-  if (mode === 'calibrate') drawCalibration();
-  else if (mode === 'lab') drawLab(dt);
-  if (active) {
+  if (mode === 'lab') drawLab(dt);
+  if (active && (mode === 'lab' || debug)) {
     drawPerf();
     if (debug) drawDebug(ctx, view, { video: sim ? null : video, pose, motion: mode === 'lab' ? motion : null, cfg: CONFIG, stats });
   }
 }
 
 // Testausta ja vianetsintää varten selaimen konsolista
-window.pomp = { CONFIG, THREE, motion, calib, avatar, world, get sim() { return sim; }, get mode() { return mode; }, get engine() { return engine; }, chooseModel };
+window.pomp = { CONFIG, THREE, motion, calib, avatar, world, round, ui, audio, storage, openMenu, startGame, get sim() { return sim; }, get mode() { return mode; }, get engine() { return engine; }, chooseModel };
 
 enter('start');
 if (params.has('sim')) startSimulator();

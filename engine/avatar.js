@@ -276,6 +276,8 @@ export class Avatar {
 
   // Maailmankoordinaatit efekteille (käsien vanat, hyppytähdet, taukorengas)
   hand(side) { return this.ready ? this.bones[side === 'right' ? 'Kasi_O' : 'Kasi_V'].getWorldPosition(V()) : null; }
+  foot(side) { return this.ready ? this.bones[side === 'right' ? 'Jalkatera_O' : 'Jalkatera_V'].getWorldPosition(V()) : null; }
+  get korkeus() { return this.cfg.hahmo.korkeus; }
   get headTop() { return this.ready ? this.root.position.clone().add(V(0, this.cfg.hahmo.korkeus * 1.05, 0)) : null; }
   point(y) { return V(0, y, 0); }
   get feet() { return this.ready ? V(this.root.position.x, this.root.position.y, 0) : null; }

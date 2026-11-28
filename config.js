@@ -42,6 +42,31 @@ export const CONFIG = {
     odotus: 3,        // ...näin monta sekuntia, laatua lasketaan pykälä
   },
 
+  // Kierros: sama kaikille peleille
+  kierros: {
+    kesto: 75,                   // s, kierroksen pituus (vanhempien asetuksista voi muuttaa)
+    elamat: 3,                   // sydämiä kierroksen alussa ja jokaisen Jatka-valinnan jälkeen
+    laskuri: 3,                  // s, 3-2-1 ennen alkua
+    comboRajat: [5, 10, 20],     // peräkkäisiä osumia...
+    comboKertoimet: [2, 3, 5],   // ...joilla pistekerroin nousee
+  },
+
+  // Pelit valikossa tässä järjestyksessä (tiedosto games/<id>.js)
+  pelit: ['juoksija', 'hedelma', 'seina', 'maalivahti'],
+
+  // Eleohjaus valikoissa: lapsen käden paikka (S kalibroidusta lantiosta) -> ruudun reunat
+  valikko: {
+    kasiLeveys: 2.2,  // S: käsi näin kaukana sivulla = ruudun reuna
+    kasiYla: -3.8,    // S: käsi näin korkealla (lantiosta ylös) = ruudun yläreuna
+    kasiAla: 0.6,     // S: käsi näin alhaalla = ruudun alareuna
+    valintaAika: 1.5, // s, käsi painikkeen päällä = valinta
+  },
+
+  // Vanhempien asetusten oletukset (tallentuvat selaimeen)
+  asetukset: {
+    kierroksenPituus: 75, vaikeus: 'normaali', automaattiJuoksu: true, aanet: true, puhe: true,
+  },
+
   // Testikentän tehomittari: vihreä kun tavoite täyttyy, punainen kun ei
   testi: {
     tunnistusTavoite: 20, // tunnistuksia sekunnissa (vähintään)
@@ -152,6 +177,7 @@ export const CONFIG = {
     alas: 15,           // astetta alaspäin
     kuvakulma: 50,      // pystysuuntainen kuvakulma, astetta
     seuraaSivulle: 0.5, // 0–1, kuinka paljon kamera seuraa hahmon sivuttaisliikettä
+    edesta: { taakse: 3.4, korkeus: 1.5, alas: 6 }, // Seinä tulee: kamera nallen edessä (kuva peilattu)
   },
 
   // Testikentän maailma

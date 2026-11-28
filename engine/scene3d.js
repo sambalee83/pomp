@@ -14,6 +14,10 @@ export class Scene3D {
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = this.scene = new THREE.Scene();
+    // Kaikki pelimaailman sisältö tähän ryhmään: peilikuvanäkymässä ryhmä käännetään (scale.x = -1)
+    this.content = new THREE.Group();
+    scene.add(this.content);
+    this.cam = { ...cfg.kamera3d, tila: 'takaa' };
     scene.background = taivas(W.taivas, W.horisontti);
     scene.fog = new THREE.Fog(W.horisontti, W.sumuAlku, W.sumuLoppu);
 
@@ -31,7 +35,7 @@ export class Scene3D {
     const sc = key.shadow.camera;
     sc.left = -1.6; sc.right = 1.6; sc.top = 2; sc.bottom = -1; sc.near = 0.5; sc.far = 12;
     key.shadow.bias = -0.0005;
-    scene.add(key, key.target);
+    this.content.add(key, key.target);
     const rim = new THREE.DirectionalLight(LV.reunaVari, LV.reuna);
     rim.position.set(-1.5, 3, -4);
     scene.add(rim);
@@ -66,7 +70,22 @@ export class Scene3D {
         transparent: true, opacity: edge ? 0.9 : 0.5, depthWrite: false });
       plane(edge ? 0.07 : 0.05, len, mat, x * lw, 0.004);
     }
-    this.scene.add(g);
+    this.content.add(g);
+  }
+
+  // Pelin oma kamera: { taakse, korkeus, alas, kuvakulma, tila: 'takaa' | 'edesta' }. Ilman argumenttia oletukset.
+  // 'edesta' = kamera nallen edessä ja kuva peilattu (lapsi näkee nallen kuin peilikuvansa).
+  setCamera(opts = {}) {
+    this.cam = { ...this.cfg.kamera3d, tila: 'takaa', ...opts };
+    this.camera.fov = this.cam.kuvakulma;
+    this.camera.updateProjectionMatrix();
+    this.content.scale.x = this.cam.tila === 'edesta' ? -1 : 1;
+  }
+
+  setSky(top, bottom) {
+    if (this.scene.background && this.scene.background.dispose) this.scene.background.dispose();
+    this.scene.background = taivas(top, bottom);
+    this.scene.fog.color.set(bottom);
   }
 
   resize(w, h) {
@@ -77,11 +96,16 @@ export class Scene3D {
 
   // followX = hahmon sivuttaispaikka, lane = -1/0/1 tai null, run = juoksuvauhti 0–1
   update(dt, followX, lane, run) {
-    const K = this.cfg.kamera3d;
+    const K = this.cam;
     this.camX += (followX * K.seuraaSivulle - this.camX) * (1 - Math.exp(-dt * 4));
     const a = THREE.MathUtils.degToRad(K.alas);
-    this.camera.position.set(this.camX, K.korkeus, K.taakse);
-    this.camera.rotation.set(-a, 0, 0);
+    if (K.tila === 'edesta') {               // nallen edessä, katse nalleen päin (peilattu sisältö)
+      this.camera.position.set(-this.camX, K.korkeus, -K.taakse);
+      this.camera.rotation.set(-a, Math.PI, 0, 'YXZ');
+    } else {
+      this.camera.position.set(this.camX, K.korkeus, K.taakse);
+      this.camera.rotation.set(-a, 0, 0, 'YXZ');
+    }
     this.key.target.position.set(followX, 0, 0);
     this.key.position.set(followX + 1.6, 4.5, 3.5);
     const W = this.cfg.maailma;
