@@ -1,147 +1,219 @@
-// Hahmo: pyöreä keltainen otus, jonka nivelet seuraavat lapsen kehoa.
-// Oikea käsi ja jalka ovat aina punaisia (O), vasen sinisiä (V).
+// 3D-hahmo: lataa valitun hahmon (assets/*.glb) ja kääntää sen luita lapsen asennon mukaan.
+//
+// Kaikilla hahmoilla on sama luuranko (tyokalut/yhteiset.py). Luiden pääte on hahmon oma puoli:
+// _O = oikea, _V = vasen. Luu osoittaa aina oman paikallisen Y-akselinsa suuntaan.
+//
+// Toimintaperiaate: jokaiselle luulle lasketaan suunta lapsen nivelpisteistä (esim. olkapää -> kyynärpää),
+// ja luu käännetään osoittamaan sinne. Hahmon mittasuhteet saavat olla erilaiset kuin lapsella,
+// koska vain suunnat siirretään, ei pituuksia. Jalat pidetään lattiassa, joten kyykky laskee hahmoa.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LM } from './pose.js';
 
-const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const UP = V(0, 1, 0), RIGHT = V(1, 0, 0);
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
+// Ohjattavat luut järjestyksessä vanhemmasta lapseen
+const ORDER = ['Lantio', 'Selka', 'Rinta', 'Paa',
+  'Olkavarsi_O', 'Kyynarvarsi_O', 'Olkavarsi_V', 'Kyynarvarsi_V',
+  'Reisi_O', 'Saari_O', 'Reisi_V', 'Saari_V'];
+const EXTRA = ['Juuri', 'Kaula', 'Kasi_O', 'Kasi_V', 'Jalkatera_O', 'Jalkatera_V', 'Hanta', 'Korva_O', 'Korva_V'];
+
+// Raajat: luu -> [mistä, mihin] lapsen pisteinä. Lapsen oikea (R) ohjaa hahmon oikeaa (_O).
+const LIMBS = {
+  Olkavarsi_O: [LM.R_SHOULDER, LM.R_ELBOW], Kyynarvarsi_O: [LM.R_ELBOW, LM.R_WRIST],
+  Olkavarsi_V: [LM.L_SHOULDER, LM.L_ELBOW], Kyynarvarsi_V: [LM.L_ELBOW, LM.L_WRIST],
+  Reisi_O: [LM.R_HIP, LM.R_KNEE], Saari_O: [LM.R_KNEE, LM.R_ANKLE],
+  Reisi_V: [LM.L_HIP, LM.L_KNEE], Saari_V: [LM.L_KNEE, LM.L_ANKLE],
+};
+// Rento asento, jos raaja ei näy kuvassa
+const RELAXED = {
+  Olkavarsi_O: V(0.35, -1, 0), Kyynarvarsi_O: V(0.2, -1, 0), Olkavarsi_V: V(-0.35, -1, 0), Kyynarvarsi_V: V(-0.2, -1, 0),
+  Reisi_O: V(0, -1, 0), Saari_O: V(0, -1, 0), Reisi_V: V(0, -1, 0), Saari_V: V(0, -1, 0),
+};
+
 export class Avatar {
-  constructor(cfg) {
+  constructor(cfg, scene) {
     this.cfg = cfg;
-    this.p = null;      // pisteet ruudulla
-    this.off = null;    // pisteiden paikka suhteessa lantioon (näkymättömiä pisteitä varten)
-    this.unit = 60;     // hartialeveys ruudulla = kaikkien paksuuksien mitta
-    this.blinkIn = 2; this.blink = 0;
-    this.mood = 0;      // 0 = tavallinen hymy, 1 = riemu
-    this.vx = 0; this.vy = 0;
+    this.root = new THREE.Group();          // sijainti ja hyppy
+    this.body = new THREE.Group();          // venytys ja litistys
+    this.root.add(this.body);
+    scene.add(this.root);
+    this.ready = false;
+    this.name = null;
+    this.stretch = 0; this.stretchV = 0;
+    this.lift = 0; this.groundY = 0; this.x = 0;
+    this.earV = 0; this.earA = 0; this.prevLift = 0;
+    this.t = 0;
+    this.loader = new GLTFLoader();
   }
 
-  cheer(amount = 1) { this.mood = Math.max(this.mood, amount); }
-
-  // targets: 33 pistettä ruudun koordinaateissa { x, y, v }, unit: hartialeveys ruudulla
-  update(targets, unit, dt) {
-    const vis = this.cfg.pehmennys.nakyvyysRaja;
-    const hipT = mid(targets[LM.L_HIP], targets[LM.R_HIP]);
-    if (!this.p) {
-      this.p = targets.map((t) => ({ x: t.x, y: t.y }));
-      this.off = targets.map((t) => ({ x: t.x - hipT.x, y: t.y - hipT.y }));
-      this.unit = unit;
+  async load(name) {
+    const H = this.cfg.hahmo;
+    const gltf = await this.loader.loadAsync(H.tiedostot[name]);
+    if (this.model) {                        // vanha hahmo pois
+      this.body.remove(this.model);
+      this.model.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); [].concat(o.material).forEach((m) => m.dispose()); } });
     }
-    const a = 1 - Math.exp(-dt * this.cfg.hahmo.seurantaNopeus);
-    const before = mid(this.p[LM.L_HIP], this.p[LM.R_HIP]);
-    for (let i = 0; i < 33; i++) {
-      const t = targets[i];
-      let tx, ty;
-      if (t.v >= vis) { tx = t.x; ty = t.y; this.off[i].x = t.x - hipT.x; this.off[i].y = t.y - hipT.y; }
-      else { tx = hipT.x + this.off[i].x; ty = hipT.y + this.off[i].y; } // piilossa oleva osa kulkee vartalon mukana
-      this.p[i].x += (tx - this.p[i].x) * a;
-      this.p[i].y += (ty - this.p[i].y) * a;
-    }
-    this.unit += (unit - this.unit) * a;
-    const after = mid(this.p[LM.L_HIP], this.p[LM.R_HIP]);
-    if (dt > 0) { this.vx = (after.x - before.x) / dt / this.unit; this.vy = (after.y - before.y) / dt / this.unit; }
+    const model = this.model = gltf.scene;
+    model.rotation.y = Math.PI;              // hahmo katsoo poispäin katsojasta
+    model.traverse((o) => {
+      if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; }
+    });
+    const box = new THREE.Box3().setFromObject(model);
+    model.scale.setScalar(H.korkeus / (box.max.y - box.min.y));
+    this.body.add(model);
+    this.root.updateMatrixWorld(true);
 
-    this.mood = Math.max(0, this.mood - dt * 1.2);
-    this.blinkIn -= dt;
-    if (this.blinkIn <= 0) { this.blink = 0.14; this.blinkIn = 2 + Math.random() * 3; }
-    this.blink = Math.max(0, this.blink - dt);
+    this.bones = {};
+    for (const n of [...ORDER, ...EXTRA]) {
+      const b = model.getObjectByName(n);
+      if (!b) throw new Error('Hahmosta puuttuu luu ' + n);
+      this.bones[n] = b;
+    }
+    // Lepoasento talteen: paikallinen kierto ja "hahmon oikea" kunkin luun omassa koordinaatistossa
+    this.rest = {}; this.right = {}; this.smooth = {}; this.target = {};
+    const q = new THREE.Quaternion();
+    for (const n in this.bones) {
+      const b = this.bones[n];
+      this.rest[n] = b.quaternion.clone();
+      this.smooth[n] = b.quaternion.clone();
+      this.target[n] = b.quaternion.clone();
+      b.getWorldQuaternion(q);
+      this.right[n] = RIGHT.clone().applyQuaternion(q.invert());
+    }
+    const ankle = this.bones.Jalkatera_O.getWorldPosition(V());
+    this.ankleRest = ankle.y;                // nilkan korkeus lattiasta seistessä
+    this.hipRest = this.bones.Lantio.getWorldPosition(V()).y;
+    this.name = name;
+    this.ready = true;
   }
 
-  get hips() { return this.p ? mid(this.p[LM.L_HIP], this.p[LM.R_HIP]) : null; }
-  get feetY() { return this.p ? Math.max(this.p[LM.L_ANKLE].y, this.p[LM.R_ANKLE].y) + this.unit * 0.3 : 0; }
+  // Hyppy venyttää, laskeutuminen litistää
+  bounce(kind) { this.stretchV += kind === 'jump' ? 9 : -11; }
 
-  drawShadow(ctx, floorY) {
-    if (!this.p) return;
-    const u = this.unit, gap = clamp((floorY - this.feetY) / (2.5 * u), 0, 1);
-    ctx.save();
-    ctx.fillStyle = `rgba(20, 8, 50, ${0.38 - gap * 0.22})`;
-    ctx.beginPath();
-    ctx.ellipse(this.hips.x, floorY, u * (1.15 - gap * 0.5), u * (0.24 - gap * 0.1), 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
+  // pose: PoseTrackerin tulos (tai null), motion: MotionDetector (kalibroitu) tai null
+  update(pose, motion, dt) {
+    if (!this.ready) return;
+    const H = this.cfg.hahmo;
+    this.t += dt;
+    const st = motion && motion.cal ? motion.state : null;
+    const present = !!pose && (!st || st.present);
 
-  draw(ctx) {
-    if (!this.p) return;
-    const P = this.p, u = this.unit, col = this.cfg.varit, line = col.aariviiva;
-    ctx.save();
-    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-
-    const limb = (ids, w, color) => {
-      ctx.beginPath();
-      ctx.moveTo(P[ids[0]].x, P[ids[0]].y);
-      for (let i = 1; i < ids.length; i++) ctx.lineTo(P[ids[i]].x, P[ids[i]].y);
-      ctx.strokeStyle = line; ctx.lineWidth = (w + 0.1) * u; ctx.stroke();
-      ctx.strokeStyle = color; ctx.lineWidth = w * u; ctx.stroke();
-    };
-    const blob = (x, y, rx, ry, color, rot = 0) => {
-      ctx.beginPath(); ctx.ellipse(x, y, rx * u, ry * u, rot, 0, Math.PI * 2);
-      ctx.fillStyle = color; ctx.fill();
-      ctx.strokeStyle = line; ctx.lineWidth = 0.05 * u; ctx.stroke();
-    };
-    const letter = (x, y, ch) => {
-      ctx.fillStyle = '#fff'; ctx.font = `700 ${0.34 * u}px Fredoka, "Arial Rounded MT Bold", "Trebuchet MS", sans-serif`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(ch, x, y + 0.02 * u);
-    };
-
-    // Jalat ja kengät
-    limb([LM.L_HIP, LM.L_KNEE, LM.L_ANKLE], 0.40, col.hahmoVarjo);
-    limb([LM.R_HIP, LM.R_KNEE, LM.R_ANKLE], 0.40, col.hahmoVarjo);
-    blob(P[LM.L_ANKLE].x - 0.08 * u, P[LM.L_ANKLE].y + 0.14 * u, 0.36, 0.21, col.vasen);
-    blob(P[LM.R_ANKLE].x + 0.08 * u, P[LM.R_ANKLE].y + 0.14 * u, 0.36, 0.21, col.oikea);
-
-    // Vartalo: paksu pyöristetty viiva nelikulmion ympäri tekee siitä pehmeän pavun
-    const sl = P[LM.L_SHOULDER], sr = P[LM.R_SHOULDER], hl = P[LM.L_HIP], hr = P[LM.R_HIP];
-    const torso = () => { ctx.beginPath(); ctx.moveTo(sl.x, sl.y); ctx.lineTo(sr.x, sr.y); ctx.lineTo(hr.x, hr.y); ctx.lineTo(hl.x, hl.y); ctx.closePath(); };
-    torso(); ctx.strokeStyle = line; ctx.lineWidth = 0.66 * u; ctx.stroke();
-    torso(); ctx.strokeStyle = col.hahmo; ctx.lineWidth = 0.56 * u; ctx.stroke(); ctx.fillStyle = col.hahmo; ctx.fill();
-    const shm = mid(sl, sr), hpm = mid(hl, hr), belly = { x: shm.x * 0.4 + hpm.x * 0.6, y: shm.y * 0.4 + hpm.y * 0.6 };
-    ctx.beginPath();
-    ctx.ellipse(belly.x, belly.y, 0.36 * u, 0.44 * u, Math.atan2(hpm.y - shm.y, hpm.x - shm.x) - Math.PI / 2, 0, Math.PI * 2);
-    ctx.fillStyle = '#FFE9A8'; ctx.fill();
-
-    // Kädet ja hanskat
-    limb([LM.L_SHOULDER, LM.L_ELBOW, LM.L_WRIST], 0.32, col.hahmo);
-    limb([LM.R_SHOULDER, LM.R_ELBOW, LM.R_WRIST], 0.32, col.hahmo);
-    const ext = this.cfg.kadet.kammenJatke;
-    const palm = (w, e) => ({ x: P[w].x + (P[w].x - P[e].x) * ext, y: P[w].y + (P[w].y - P[e].y) * ext });
-    const pl = palm(LM.L_WRIST, LM.L_ELBOW), pr = palm(LM.R_WRIST, LM.R_ELBOW);
-    blob(pl.x, pl.y, 0.29, 0.29, col.vasen); letter(pl.x, pl.y, 'V');
-    blob(pr.x, pr.y, 0.29, 0.29, col.oikea); letter(pr.x, pr.y, 'O');
-
-    // Pää
-    const nose = P[LM.NOSE], el = P[LM.L_EAR], er = P[LM.R_EAR];
-    const earW = Math.max(0.2 * u, Math.hypot(er.x - el.x, er.y - el.y));
-    const tilt = clamp(Math.atan2(er.y - el.y, er.x - el.x), -0.5, 0.5);
-    const look = clamp((nose.x - (el.x + er.x) / 2) / earW * 2, -1, 1); // katseen suunta pään kääntymisestä
-    ctx.translate(nose.x, nose.y - 0.12 * u);
-    ctx.rotate(tilt);
-    ctx.scale(u, u);
-    ctx.lineWidth = 0.05; ctx.strokeStyle = line;
-    for (const sx of [-1, 1]) { // korvat
-      ctx.beginPath(); ctx.arc(sx * 0.52, -0.54, 0.22, 0, Math.PI * 2); ctx.fillStyle = col.hahmo; ctx.fill(); ctx.stroke();
-      ctx.beginPath(); ctx.arc(sx * 0.52, -0.54, 0.11, 0, Math.PI * 2); ctx.fillStyle = col.hahmoVarjo; ctx.fill();
-    }
-    ctx.beginPath(); ctx.arc(0, 0, 0.72, 0, Math.PI * 2); ctx.fillStyle = col.hahmo; ctx.fill(); ctx.stroke();
-    ctx.fillStyle = 'rgba(255, 90, 120, 0.45)'; // posket
-    for (const sx of [-1, 1]) { ctx.beginPath(); ctx.arc(sx * 0.45 + look * 0.05, 0.2, 0.12, 0, Math.PI * 2); ctx.fill(); }
-    const open = this.blink > 0 ? 0.12 : 1;
-    for (const sx of [-1, 1]) { // silmät
-      const ex = sx * 0.27 + look * 0.07, ey = -0.1;
-      ctx.beginPath(); ctx.ellipse(ex, ey, 0.15, 0.2 * open, 0, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.stroke();
-      if (open === 1) {
-        const px = ex + look * 0.05 + clamp(this.vx * 0.02, -0.04, 0.04), py = ey + 0.02 + clamp(this.vy * 0.02, -0.05, 0.05);
-        ctx.beginPath(); ctx.arc(px, py, 0.095, 0, Math.PI * 2); ctx.fillStyle = line; ctx.fill();
-        ctx.beginPath(); ctx.arc(px + 0.03, py - 0.04, 0.03, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+    // --- 1. Kohdeasento: lasketaan jokaiselle luulle kierto lepoasennosta ---
+    const pts = present ? this.points(pose) : null;
+    for (const n of ORDER) this.bones[n].quaternion.copy(this.rest[n]);
+    this.model.updateMatrixWorld(true);
+    if (pts) {
+      const P = (i) => pts[i];
+      const mid = (a, b) => P(a).clone().add(P(b)).multiplyScalar(0.5);
+      const hip = mid(LM.L_HIP, LM.R_HIP), sh = mid(LM.L_SHOULDER, LM.R_SHOULDER);
+      const torso = sh.clone().sub(hip).normalize();
+      const hipR = P(LM.R_HIP).clone().sub(P(LM.L_HIP));
+      const shR = P(LM.R_SHOULDER).clone().sub(P(LM.L_SHOULDER));
+      this.aim('Lantio', UP.clone().lerp(torso, H.nojaus).normalize(), hipR);
+      this.aim('Selka', UP.clone().lerp(torso, 0.6).normalize(), hipR.clone().add(shR));
+      this.aim('Rinta', torso, shR);
+      const ears = mid(LM.L_EAR, LM.R_EAR);
+      const head = ears.clone().sub(sh).normalize().lerp(torso, 0.5).normalize();
+      if (pose.pts[LM.L_EAR].v > 0.3 && pose.pts[LM.R_EAR].v > 0.3) {
+        this.aim('Paa', head, P(LM.R_EAR).clone().sub(P(LM.L_EAR)));
+      }
+      const vis = this.cfg.pehmennys.nakyvyysRaja;
+      for (const n in LIMBS) {
+        const [a, b] = LIMBS[n];
+        const ok = pose.pts[a].v >= vis && pose.pts[b].v >= vis;
+        this.aim(n, ok ? P(b).clone().sub(P(a)).normalize() : RELAXED[n].clone().normalize());
       }
     }
-    const mx = look * 0.06, m = this.mood; // suu: hymy, joka aukeaa riemusta
-    ctx.beginPath();
-    if (m > 0.15) {
-      ctx.ellipse(mx, 0.3, 0.2, 0.08 + 0.14 * m, 0, 0, Math.PI);
-      ctx.closePath(); ctx.fillStyle = '#9B1B3B'; ctx.fill(); ctx.stroke();
-    } else { ctx.arc(mx, 0.2, 0.2, Math.PI * 0.18, Math.PI * 0.82); ctx.lineWidth = 0.06; ctx.stroke(); }
-    ctx.restore();
+    // --- 2. Pehmennys: nykyinen asento liukuu kohti kohdeasentoa ---
+    const k = 1 - Math.exp(-dt * H.seurantaNopeus);
+    for (const n of ORDER) {
+      const b = this.bones[n];
+      this.target[n].copy(b.quaternion);
+      this.smooth[n].slerp(this.target[n], k);
+      b.quaternion.copy(this.smooth[n]);
+    }
+    this.secondary(dt, st);
+    this.model.updateMatrixWorld(true);
+
+    // --- 3. Paikka: sivuttain kaistan mukaan, jalat lattiassa, hyppy nostaa ---
+    const lw = this.cfg.maailma.kaistaLeveys;
+    const xGoal = st && st.present ? clamp(st.laneOffset / H.askelS, -1.4, 1.4) * lw : 0;
+    this.x += (xGoal - this.x) * k;
+    const jumpGoal = st && st.jump.active ? Math.max(0, st.hipOffset) * this.metersPerS(motion) * H.hyppyKerroin : 0;
+    this.lift += (jumpGoal - this.lift) * k;
+    const lowest = Math.min(this.bones.Jalkatera_O.getWorldPosition(V()).y, this.bones.Jalkatera_V.getWorldPosition(V()).y);
+    this.groundY += ((this.ankleRest - (lowest - this.root.position.y)) - this.groundY) * k;
+    this.root.position.set(this.x, this.groundY + this.lift, 0);
+
+    // --- 4. Venytys ja litistys (jousi) ---
+    this.stretchV += (-this.stretch * 120 - this.stretchV * 2 * H.venytysPalautuminen) * dt;
+    this.stretch += this.stretchV * dt;
+    const s = clamp(this.stretch * H.venytys, -0.35, 0.35);
+    this.body.scale.set(1 - s * 0.5, 1 + s, 1 - s * 0.5);
   }
+
+  // Lapsen pisteet hahmon maailmassa: x = oikealle, y = ylös, z = poispäin katsojasta (lapsen eteen = -z)
+  points(pose) {
+    const d = this.cfg.hahmo.syvyys;
+    if (pose.world) return pose.world.map((p) => V(p.x, p.y, p.z * d));
+    return pose.pts.map((p) => V(p.x, -p.y, 0));   // simulaattori: vain kuvan taso
+  }
+
+  // Lapsen hartialeveys (S) hahmon metreinä: lapsen pituus (nenästä nilkkoihin) suhteessa hahmon pituuteen
+  metersPerS(motion) {
+    const c = motion.cal;
+    return this.cfg.hahmo.korkeus * 0.85 / Math.max(1, c.bodyH / c.S);
+  }
+
+  // Kääntää luun osoittamaan suuntaan dir. right = mihin hahmon oikean pitäisi osoittaa (kierto luun ympäri).
+  aim(n, dir, right = null) {
+    const b = this.bones[n];
+    const wq = b.getWorldQuaternion(new THREE.Quaternion());
+    const cur = UP.clone().applyQuaternion(wq);
+    const delta = new THREE.Quaternion().setFromUnitVectors(cur, dir);
+    if (right && right.lengthSq() > 1e-8) {
+      const r0 = this.right[n].clone().applyQuaternion(wq).applyQuaternion(delta).projectOnPlane(dir);
+      const r1 = right.clone().projectOnPlane(dir);
+      if (r0.lengthSq() > 1e-6 && r1.lengthSq() > 1e-6) {
+        r0.normalize(); r1.normalize();
+        const ang = Math.atan2(r0.clone().cross(r1).dot(dir), r0.dot(r1));
+        delta.premultiply(new THREE.Quaternion().setFromAxisAngle(dir, ang));
+      }
+    }
+    const pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
+    b.quaternion.premultiply(pq.clone().invert().multiply(delta).multiply(pq));
+    b.updateMatrixWorld(true);
+  }
+
+  // Häntä heiluu ja korvat heilahtavat hypyissä
+  secondary(dt, st) {
+    const H = this.cfg.hahmo;
+    const run = st && st.run.active ? 2 : 1;
+    const wag = THREE.MathUtils.degToRad(H.hantaKulma) * run * Math.sin(this.t * H.hantaNopeus * run);
+    this.turn('Hanta', UP, wag);
+    const vy = (this.lift - this.prevLift) / Math.max(dt, 1e-3);
+    this.prevLift = this.lift;
+    this.earA += (-vy * H.korvaJousto - this.earA) * (1 - Math.exp(-dt * 10));
+    this.turn('Korva_O', V(0, 0, 1), -this.earA);
+    this.turn('Korva_V', V(0, 0, 1), this.earA);
+  }
+
+  // Kiertää luuta maailman akselin ympäri lepoasennosta (vanhemman nykyisen asennon suhteen)
+  turn(n, axis, ang) {
+    const b = this.bones[n];
+    b.quaternion.copy(this.rest[n]);
+    if (!ang) return;
+    const pq = b.parent.getWorldQuaternion(new THREE.Quaternion());
+    const q = new THREE.Quaternion().setFromAxisAngle(axis, ang);
+    b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq));
+  }
+
+  // Maailmankoordinaatit efekteille (käsien vanat, hyppytähdet, taukorengas)
+  hand(side) { return this.ready ? this.bones[side === 'right' ? 'Kasi_O' : 'Kasi_V'].getWorldPosition(V()) : null; }
+  get headTop() { return this.ready ? this.root.position.clone().add(V(0, this.cfg.hahmo.korkeus * 1.05, 0)) : null; }
+  point(y) { return V(0, y, 0); }
+  get feet() { return this.ready ? V(this.root.position.x, this.root.position.y, 0) : null; }
 }

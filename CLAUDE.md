@@ -33,9 +33,10 @@ Pieniä erillisiä tiedostoja, jotta yhden asian muuttaminen koskee vain yhtä t
 - `tyokalut/`: Blender-skriptit, joilla hahmot tehdään (Blender 5.3 asennettu, ajetaan taustalla `blender.exe -b --factory-startup --python ...`). Ei osa peliä.
 - `tyyli/`: tyyliesittely (logo, värit, käyttöliittymä, tehosteet), ei osa peliä. Käytetään mallina vaiheessa 2.
 
-**Tilanne 28.11.2026:** Vaiheen 1 tunnistus on toteutettu ja testattu puhelimilla (toimi hyvin, parhaiten S23), mutta sen väliaikainen testikenttä on 2D:tä. Kaksi valittavaa 3D-hahmoa (Koira, Nappinalle) on valmiina luurankoineen. Seuraavana on vaihe 1b (3D-testikenttä ja suorituskykytesti puhelimilla).
-- **Säilyvät**: `camera.js`, `pose.js`, `calibrate.js`, `motion.js`, `simulator.js`, `debug.js` ja `config.js`. Ne tuottavat numeroita, eivät grafiikkaa.
-- **Kirjoitetaan uusiksi 3D:ksi**: `avatar.js` (hahmo takaapäin) ja `main.js`:n testikenttä.
+**Tilanne 28.11.2026:** Vaihe 1b (3D-testikenttä, versio 0.2.0) on toteutettu ja testattu läppärillä simulaattorilla. Seuraavaksi Sami testaa sen puhelimilla: tehomittari näyttää piirron ja tunnistuksen nopeuden. Sen jälkeen pidetään testisessio lapsen kanssa ja säädetään config.js:n arvot.
+- `engine/scene3d.js` on 3D-näkymä, `engine/avatar.js` on 3D-hahmo, ja `main.js` piirtää 3D:n päälle ohjeet, mittarit ja tehosteet 2D-kerroksena.
+- three.js 0.170.0 ladataan import mapilla (index.html).
+- Testaus tällä koneella: `python -m http.server`, sitten headless Edge (`msedge --headless=new --remote-debugging-port`) ja `?sim=1`.
 
 **Rajapinta peleille:** pelit lukevat vain `motion.state`-tilaa ja `motion.takeEvents()`-tapahtumia. Raakapisteisiin ei kosketa. Liikkeiden raja-arvot suhteutetaan hartialeveyteen (S).
 

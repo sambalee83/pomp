@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.1.2 (vaihe 1: moottori)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.2.0 (vaihe 1b: 3D-testikenttä)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -18,7 +18,8 @@ export const CONFIG = {
   malli: {
     // MediaPipe-kirjasto, kiinnitetty tarkkaan versioon
     kirjasto: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14',
-    tyyppi: 'lite', // 'lite' = nopea (puhelin), 'full' = tarkempi (läppäri)
+    tyyppi: 'auto', // 'auto' = puhelimella lite, läppärillä full · 'lite' = nopea · 'full' = tarkempi
+    vaihdaLiteen: 5, // s: jos full-malli ei pysy tavoitevauhdissa (testi.tunnistusTavoite) näin kauan, vaihdetaan liteen
     tiedostot: {
       lite: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
       full: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
@@ -28,8 +29,20 @@ export const CONFIG = {
     luottamus: 0.5,   // 0–1, kuinka varma mallin pitää olla että kuvassa on ihminen
   },
 
-  naytto: {
-    maxDpr: 2, // piirtotarkkuuden katto. Laske 1:een, jos puhelin hidastelee.
+  // Piirron laatu. Peli laskee laatua itse, jos ruudunpäivitys putoaa (ei nosta takaisin kesken pelin).
+  laatu: {
+    maxDpr: 2,        // piirtotarkkuuden katto (näytön pikselitiheys). Laske 1:een, jos puhelin hidastelee.
+    minDpr: 1,        // tätä alemmas ei lasketa automaattisesti
+    varjot: true,     // hahmon varjo lattiassa
+    varjoKoko: 1024,  // varjon tarkkuus (512 = kevyempi)
+    alaraja: 45,      // fps: jos piirto on tätä hitaampi...
+    odotus: 3,        // ...näin monta sekuntia, laatua lasketaan pykälä
+  },
+
+  // Testikentän tehomittari: vihreä kun tavoite täyttyy, punainen kun ei
+  testi: {
+    tunnistusTavoite: 20, // tunnistuksia sekunnissa (vähintään)
+    piirtoTavoite: 50,    // kuvaa sekunnissa (vähintään)
   },
 
   // Pisteiden pehmennys (One Euro -suodin): poistaa tärinän, mutta päästää nopeat liikkeet läpi.
@@ -104,16 +117,56 @@ export const CONFIG = {
     poissaMs: 1000, // jos hartiat tai lantio eivät näy näin kauan, pelaaja on poissa
   },
 
+  // 3D-hahmo. Hahmot ovat assets/-kansiossa, ja niillä kaikilla on sama luuranko.
   hahmo: {
-    seurantaNopeus: 28, // suurempi = hahmo seuraa lasta tiukemmin, pienempi = pehmeämmin
+    oletus: 'nalle',          // 'nalle' tai 'koira'. Osoitteella ?hahmo=koira voi kokeilla toista.
+    tiedostot: { nalle: 'assets/nalle.glb', koira: 'assets/koira.glb' },
+    nimet: { nalle: 'Nalle', koira: 'Koira' },
+    korkeus: 1.2,             // hahmon korkeus pelimaailmassa (m)
+    seurantaNopeus: 22,       // nivelten pehmennys: suurempi = tiukempi seuranta, pienempi = pehmeämpi
+    syvyys: 0.7,              // 0–1, kuinka paljon kameran suuntaista liikettä (kädet eteen) näytetään
+    nojaus: 0.35,             // 0–1, kuinka paljon lantio kallistuu ylävartalon mukana
+    askelS: 1.3,              // lapsen sivuaskel (S), joka siirtää hahmoa yhden kaistan verran
+    hyppyKerroin: 1.6,        // hyppy näyttää näin monta kertaa korkeammalta kuin lapsen hyppy
+    venytys: 0.14,            // hypyn venymis- ja laskeutumisen litistymisvoimakkuus (0 = pois)
+    venytysPalautuminen: 7,   // kuinka nopeasti hahmo palautuu normaalimuotoon
+    hantaKulma: 18,           // hännän heilunta asteina (juostessa kaksinkertainen)
+    hantaNopeus: 7,           // heiluntoja sekunnissa (rad/s)
+    korvaJousto: 0.10,        // korvien heilahdus hypyissä
+  },
+
+  // 3D-kamera hahmon takana, olan yli
+  kamera3d: {
+    taakse: 3.2,        // m hahmon takana
+    korkeus: 2.0,       // m lattiasta
+    alas: 15,           // astetta alaspäin
+    kuvakulma: 50,      // pystysuuntainen kuvakulma, astetta
+    seuraaSivulle: 0.5, // 0–1, kuinka paljon kamera seuraa hahmon sivuttaisliikettä
+  },
+
+  // Testikentän maailma
+  maailma: {
+    kaistaLeveys: 0.9,  // m
+    polunPituus: 90,    // m
+    sumuAlku: 8,        // m: tästä alkaen kaukaiset asiat häivytetään
+    sumuLoppu: 45,
+    juoksuNopeus: 7,    // m/s täydellä juoksuvauhdilla (polun viivat liikkuvat)
+    taivas: '#1D1147', horisontti: '#5B3FC4', polku: '#2A1B6E', reuna: '#3DE0B0',
+    kaistaHimmea: 0.12, // kaistan värin peittävyys (0–1), kun lapsi ei ole sillä kaistalla
+    kaistaKirkas: 0.42, // ...ja kun on
+    // Valot: voimakkuus ja väri. Päävalo tulee kameran puolelta, reunavalo edestä (hahmo erottuu taustasta).
+    valot: {
+      taivas: 1.6, taivasVari: '#D9D2FF', maaVari: '#2A1B6E',
+      paa: 2.2, paaVari: '#FFF4E0',
+      reuna: 2.6, reunaVari: '#8FE9FF',
+    },
   },
 
   // Oikea ja vasen: samat värit joka paikassa
   varit: {
     oikea: '#FF4057',
     vasen: '#2D8CFF',
-    hahmo: '#FFC93C',
-    hahmoVarjo: '#F0A81E',
-    aariviiva: '#3A2156',
+    keltainen: '#FFC93C',
+    tumma: '#3A2156',
   },
 };

@@ -23,11 +23,14 @@ Ilman julkaisua sivun voi avata paikallisen palvelimen kautta (pelkkä `index.ht
 
 ## 3. Mitä testataan
 
-Paina **Mittarit**, niin näet kameran kuvan, tunnistetun luurangon ja luvut.
+Vasemmassa yläkulmassa on **tehomittari**: *Piirto* ja *Tunnistus* kertovat, montako kuvaa sekunnissa puhelin ehtii. Vihreä pallo = riittää, punainen = liian hidas. Alla pienellä näkyy käytössä oleva malli (Lite/Full) ja piirtotarkkuus. Jos tarkkuus laskee tai tulee "ei varjoja", puhelin on itse keventänyt piirtoa.
+
+**Hahmo**-napista vaihdat koiran ja nallen välillä. Paina **Mittarit**, niin näet kameran kuvan, tunnistetun luurangon ja luvut.
 
 | Testi | Tavoite |
 | --- | --- |
-| Nopeus (Mittarit: "tunnistus … fps") | vähintään 20 fps molemmilla puhelimilla, ja hahmo liikkuu sulavasti |
+| Tehomittari 2 min pelaamisen jälkeen | molemmat pallot vihreinä (tunnistus vähintään 20, piirto vähintään 50) |
+| Hahmo matkii | kädet, jalat ja vartalo seuraavat lasta ilman näkyvää viivettä |
 | 10 hyppyä | vähintään 9 kasvattaa Hyppy-laskuria |
 | 10 kyykkyä | vähintään 9 kasvattaa Kyykky-laskuria |
 | 10 sivuaskelta | hahmo vaihtaa kaistaa samaan suuntaan kuin lapsi |
@@ -35,7 +38,8 @@ Paina **Mittarit**, niin näet kameran kuvan, tunnistetun luurangon ja luvut.
 | Hypyt ilman juoksua | Juoksu-laskuri ei kasva |
 | Molemmat kädet ylös 2 s | tulee Tauko, sama uudelleen jatkaa |
 | Poistu kuvasta | "Tule takaisin kuvaan" |
-| Oikea käsi ylös | hahmon punainen hanska nousee ruudun oikealla puolella |
+| Oikea käsi ylös | hahmon punainen tassu/hanska nousee ruudun oikealla puolella |
+| Kädet eteen | hahmon kädet ojentuvat eteenpäin (poispäin ruudusta) |
 
 Kirjaa ylös, mikä ei toiminut, ja Mittarit-näkymän luvut siltä hetkeltä (esim. "lantio +0.21 S hypyssä"). Niiden perusteella raja-arvot on helppo korjata.
 
@@ -52,6 +56,8 @@ Kaikki raja-arvot ovat tiedostossa `config.js` selityksineen. Yleisimmät:
 | Sivuaskel vaatii liian pitkän | `kaista.raja` pienemmäksi (0.80 → 0.60) |
 | Hahmo tärisee | `pehmennys.minCutoff` pienemmäksi (1.2 → 0.8) |
 | Hahmo tulee perässä | `pehmennys.beta` suuremmaksi tai `hahmo.seurantaNopeus` suuremmaksi |
-| Puhelin hidastelee | `naytto.maxDpr` arvoon 1 ja `malli.maxFps` arvoon 20 |
+| Puhelin hidastelee | `laatu.maxDpr` arvoon 1, `laatu.varjot` arvoon false ja `malli.maxFps` arvoon 20 |
+| Hahmo liian iso tai pieni ruudulla | `kamera3d.taakse` (suurempi = pienempi hahmo) |
+| Hyppy näyttää liian pieneltä | `hahmo.hyppyKerroin` suuremmaksi |
 
 Jos kuva ei tunnistu lainkaan iPhonella, paina oikean yläkulman **GPU**-painiketta: se vaihtaa laskentatavan.

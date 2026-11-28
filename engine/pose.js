@@ -37,23 +37,28 @@ class OneEuro {
 //  - peilaa vaakasuunnan, jotta lapsen oikea käsi on ruudulla oikealla
 //  - pehmentää tärinän
 //  - palauttaa pisteet videokuvan pikseleinä: { x, y, v } missä v = näkyvyys 0–1
+//  - jos mallilta tulee myös 3D-pisteet (world), palauttaa ne metreinä lantion ympärillä:
+//    x = lapsen oikealle, y = ylös, z = taaksepäin kamerasta poispäin (lapsen eteen = -z)
 export class PoseTracker {
   constructor(cfg) {
-    const p = cfg.pehmennys;
-    this.fx = []; this.fy = []; this.v = [];
+    const p = cfg.pehmennys, f = () => new OneEuro(p.minCutoff, p.beta, p.dCutoff);
+    this.fx = []; this.fy = []; this.v = []; this.w = [];
     for (let i = 0; i < 33; i++) {
-      this.fx.push(new OneEuro(p.minCutoff, p.beta, p.dCutoff));
-      this.fy.push(new OneEuro(p.minCutoff, p.beta, p.dCutoff));
-      this.v.push(0);
+      this.fx.push(f()); this.fy.push(f()); this.v.push(0);
+      this.w.push([f(), f(), f()]);
     }
     this.lastT = null;
   }
   reset() {
-    for (let i = 0; i < 33; i++) { this.fx[i].reset(); this.fy[i].reset(); this.v[i] = 0; }
+    for (let i = 0; i < 33; i++) {
+      this.fx[i].reset(); this.fy[i].reset(); this.v[i] = 0;
+      for (const f of this.w[i]) f.reset();
+    }
     this.lastT = null;
   }
   // landmarks: mallin 33 pistettä (x, y välillä 0–1) tai null jos ihmistä ei löytynyt
-  update(landmarks, vw, vh, tMs) {
+  // world: mallin 33 3D-pistettä metreinä (valinnainen, simulaattorilla ei ole)
+  update(landmarks, vw, vh, tMs, world = null) {
     if (!landmarks || landmarks.length < 33) return null;
     if (this.lastT !== null && tMs - this.lastT > 400) this.reset(); // pitkä tauko: aloita puhtaalta
     const dt = this.lastT === null ? 1 / 30 : Math.max(0.001, (tMs - this.lastT) / 1000);
@@ -69,17 +74,32 @@ export class PoseTracker {
         v: this.v[i],
       };
     }
-    return { t: tMs, vw, vh, pts };
+    let w3 = null;
+    if (world && world.length >= 33) {
+      w3 = new Array(33);
+      for (let i = 0; i < 33; i++) {
+        const p = world[i], f = this.w[i];
+        w3[i] = { x: f[0].filter(-p.x, dt), y: f[1].filter(-p.y, dt), z: f[2].filter(p.z, dt) }; // -x = peilaus
+      }
+    }
+    return { t: tMs, vw, vh, pts, world: w3 };
   }
 }
 
-// Lataa MediaPipen ja tunnistusmallin. Palauttaa olion, jonka detect() antaa raakapisteet.
-export async function createPoseEngine(cfg, delegate) {
+// Mikä malli käytetään: 'auto' = puhelimella kevyt lite, läppärillä tarkempi full
+export function chooseModel(cfg) {
+  const t = cfg.malli.tyyppi;
+  if (t !== 'auto') return t;
+  return matchMedia('(pointer: coarse)').matches ? 'lite' : 'full';
+}
+
+// Lataa MediaPipen ja tunnistusmallin. detect() palauttaa { landmarks, world } tai null.
+export async function createPoseEngine(cfg, delegate, tyyppi = chooseModel(cfg)) {
   const m = cfg.malli;
   const vision = await import(m.kirjasto + '/vision_bundle.mjs');
   const fileset = await vision.FilesetResolver.forVisionTasks(m.kirjasto + '/wasm');
   const make = (d) => vision.PoseLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: m.tiedostot[m.tyyppi], delegate: d },
+    baseOptions: { modelAssetPath: m.tiedostot[tyyppi], delegate: d },
     runningMode: 'VIDEO',
     numPoses: 1,
     minPoseDetectionConfidence: m.luottamus,
@@ -97,9 +117,11 @@ export async function createPoseEngine(cfg, delegate) {
   }
   return {
     delegate: used,
+    tyyppi,
     detect(video, tMs) {
       const r = landmarker.detectForVideo(video, tMs);
-      return (r && r.landmarks && r.landmarks[0]) || null;
+      if (!r || !r.landmarks || !r.landmarks[0]) return null;
+      return { landmarks: r.landmarks[0], world: (r.worldLandmarks && r.worldLandmarks[0]) || null };
     },
     close() { try { landmarker.close(); } catch (e) { /* ei haittaa */ } },
   };

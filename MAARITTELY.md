@@ -42,7 +42,8 @@ engine/camera.js    kamera, takakamera oletuksena, vaihto
 engine/pose.js      MediaPipe, pisteiden pehmennys
 engine/calibrate.js kalibrointi
 engine/motion.js    hyppy, kyykky, sivuaskel, juoksu, kädet, eleet
-engine/avatar.js    hahmo (lataa valitun hahmon assets/-kansiosta)
+engine/avatar.js    3D-hahmo: lataa valitun hahmon assets/-kansiosta ja liikuttaa luita
+engine/scene3d.js   3D-näkymä: kamera, valot, polku ja kaistat, automaattinen laatutaso
 engine/simulator.js näppäimistöllä ohjattava testipelaaja (?sim=1)
 engine/debug.js     Mittarit-näkymä
 engine/ui.js        elevalikko, tauko, ajastin, yhteenveto   (vaihe 2)
@@ -95,7 +96,7 @@ Pelin perusnäkymä on kolmas persoona hahmon takaa: esteet tulevat pakopisteest
 
 **Kameran sijoittelu**: tavoite on, että hahmo näkyy kokonaan ruudun alaosassa, sen pää jää selvästi pakopisteen alapuolelle ja esteet ilmestyvät ruudun keskeltä. Este saapuu hahmon kohdalle vasta viimeisen puolen sekunnin aikana, kun päätös on jo tehty.
 
-Lähtöarvot: kamera 2,5 m hahmon takana ja 2 m lattiasta, katse 12° alaspäin. Arvot ovat suuntaa antavia. Tällä sijoittelulla hahmo vie noin 35–40 % ruudun korkeudesta, eikä se mahdu kokonaan alimpaan kolmannekseen ilman että jalat rajautuvat pois. Kameran paikka, katsekulma ja kuvakulma (montako astetta kamera näkee) ovat config.js:ssä, ja lopulliset arvot säädetään 3D-testikentässä silmällä.
+Testikentässä säädetyt arvot: hahmo 1,2 m korkea, kamera 3,2 m hahmon takana ja 2 m lattiasta, katse 15° alaspäin, kuvakulma 50°. Näillä hahmo näkyy kokonaan ruudun alaosassa, vie noin 35 % ruudun korkeudesta ja sen pää jää selvästi horisontin alapuolelle. Kameran paikka, katsekulma ja kuvakulma (montako astetta kamera näkee) ovat config.js:ssä, ja lopulliset arvot säädetään 3D-testikentässä silmällä.
 
 **Keinot, joilla hahmo ei peitä tulevaa:**
 
@@ -199,7 +200,7 @@ Lapsi valitsee hahmon itse. Hahmoja on kaksi:
 - **Oikea = punainen, vasen = sininen** myös hahmossa: koiralla hanskat ja kengät, nallella tassut ja kengät.
 - **Mittakaava**: hahmot ovat noin 2,1 yksikköä korkeita, jotta sama kameran sijoittelu sopii kaikille.
 - **Kädet ylettyvät pään yli**, kun ne nostetaan suoraan ylös.
-- **Valinta**: vaiheessa 1b testikentässä osoitteella `?hahmo=nalle`, vaiheessa 2 aloitusvalikossa eleellä. Valinta muistetaan selaimessa.
+- **Valinta**: oletushahmo on config.js:ssä (Nalle). Vaiheessa 1b testikentässä Hahmo-napista tai osoitteella `?hahmo=koira`. Vaiheessa 2 aloitusvalikossa eleellä, ja valinta muistetaan selaimessa.
 - Hahmo muutetaan ajamalla skripti uudelleen Blenderissä (ohje skriptin alussa).
 
 ## Oikea ja vasen
@@ -237,11 +238,15 @@ Vaiheen 1b jälkeen pidetään testisessio lapsen kanssa ja säädetään config
 
 ### Tilanne 28.11.2026
 
-Vaihe 1 (tunnistus) on toteutettu ja testattu puhelimilla. Tunnistus toimi hyvin, parhaiten S23:lla. Vaiheessa 1b mitataan vielä, riittääkö teho, kun 3D-piirto ja tunnistus ovat käynnissä yhtä aikaa. Väliaikainen testikenttä on tehty 2D:nä ennen 3D-päätöstä, ja se korvataan kokonaan vaiheessa 1b. 2D-versiota ei kehitetä eikä testata enää. Kaksi 3D-hahmoa (Koira ja Nappinalle) on tehty valmiiksi luurankoineen 28.11.2026.
+Vaihe 1 (tunnistus) on toteutettu ja testattu puhelimilla. Tunnistus toimi hyvin, parhaiten S23:lla.
 
-- **Säilyy sellaisenaan**: camera.js, pose.js, calibrate.js, motion.js, simulator.js, debug.js, config.js. Nämä tuottavat numeroita, eivät grafiikkaa. (debug.js piirtää Mittarit-näkymän päällyskerroksena, ja se saa jäädä.)
-- **Kirjoitetaan uusiksi**: avatar.js (3D-hahmo takaapäin) ja main.js:n testikenttä.
-- **Poistetaan**: 2D-hahmoon liittyvät config.js:n arvot, kun niitä ei enää käytetä.
+Vaihe 1b (versio 0.2.0) on toteutettu ja testattu läppärillä simulaattorilla. Puhelintesti on vielä tekemättä. 2D-testikenttä on korvattu kokonaan.
+
+- **3D-näkymä** (engine/scene3d.js): kolmikaistainen polku, kamera hahmon takana, päävalo ja reunavalo, varjo, sumu. Kaistan rajat liikkuvat juoksuvauhdin mukaan. Automaattinen laatutaso laskee piirtotarkkuutta ja lopuksi poistaa varjot, jos piirto hidastuu.
+- **3D-hahmo** (engine/avatar.js): luut käännetään lapsen nivelten suuntiin. Suunnat tulevat MediaPipen 3D-pisteistä (syvyys mukana), simulaattorilla 2D-pisteistä. Jalat pysyvät lattiassa, joten kyykky laskee hahmoa. Hyppy nostaa ja venyttää, laskeutuminen litistää, häntä heiluu.
+- **Tunnistusmalli valitaan automaattisesti**: puhelimella Lite, läppärillä Full. Jos Full ei pysy tavoitevauhdissa, peli vaihtaa itse Liteen.
+- **Tehomittari** testikentän vasemmassa yläkulmassa: piirto ja tunnistus kuvina sekunnissa. Vihreä tarkoittaa, että tavoite täyttyy (config.js testi).
+- pose.js välittää nyt myös 3D-pisteet. Muut moottorin tiedostot ovat ennallaan.
 
 Minipelien rajapinta: pelit lukevat `motion.state` (hyppy, kyykky, kaista, juoksun vauhti, kädet kehoyksiköissä) ja `motion.takeEvents()` (jump, land, squat, squatEnd, lane, step, pauseGesture, lost, found). Raakapisteisiin ei kosketa.
 
