@@ -188,6 +188,7 @@ $('btnUudelleen').onclick = startWithCamera;
 $('btnSim').onclick = () => { audio.avaa(); startSimulator(); };
 $('btnKalibroi').onclick = startCalibration;
 $('btnOhita').onclick = skipCalibration;
+round.ctx.kalibroi = startCalibration; // taukoruudun "Uusi pelaaja" -painike
 $('btnTauko').onclick = () => { if (round.tila === 'peli') round.tauko(true); };
 $('btnValikonAsetukset').onclick = () => { audio.avaa(); ui.asetukset(() => { if (mode === 'menu') openMenu(); }); };
 // Painallus näkyy hetken myös kosketusnäytöllä (iPhone ei aina näytä :active-tilaa)
@@ -351,6 +352,8 @@ function handsOnScreen() {
   });
 }
 const frameEvents = [];
+// Tunnistuskertoja sekunnissa: puhelimella kevyempi, tietokoneella nopeampi (vähemmän viivettä)
+const MAX_FPS = matchMedia('(pointer: coarse)').matches ? CONFIG.malli.maxFps : (CONFIG.malli.maxFpsTietokone || CONFIG.malli.maxFps);
 
 // --- Pääsilmukka ---
 function frame(now) {
@@ -363,7 +366,7 @@ function frame(now) {
   // 1. Uusi asento kamerasta tai simulaattorista
   if (active) {
     let raw = null, got = false, vw = 0, vh = 0;
-    const due = now - lastDetect >= 1000 / CONFIG.malli.maxFps - 2;
+    const due = now - lastDetect >= 1000 / MAX_FPS - 2;
     if (sim) {
       sim.step(dt);
       if (due) { const l = sim.landmarks(); raw = l && { landmarks: l, world: null }; vw = sim.vw; vh = sim.vh; got = true; }

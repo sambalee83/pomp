@@ -86,7 +86,7 @@ export class Round {
     this.ctx.ui.hud(this.hudTiedot());
   }
   tauko(paalla) {
-    if (paalla && this.tila === 'peli') { this.tila = 'tauko'; this.ctx.ui.tauko(true, () => this.tauko(false), () => this.valikkoon()); }
+    if (paalla && this.tila === 'peli') { this.tila = 'tauko'; this.ctx.ui.tauko(true, () => this.tauko(false), () => this.valikkoon(), this.ctx.kalibroi); }
     else if (!paalla && this.tila === 'tauko') { this.tila = 'peli'; this.ctx.ui.tauko(false); }
   }
   lopeta() {

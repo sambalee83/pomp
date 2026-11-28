@@ -6,13 +6,14 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.3.1 (napit, Seinä takaa)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.3.2 (Juoksija, viive, uusi pelaaja)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
     leveys: 1280,
     korkeus: 720,
-    fps: 30,
+    fps: 30,          // puhelimella (kevyempi, ei kuumene)
+    fpsTietokone: 60, // tietokoneella: kuvaa sekunnissa, jos kamera pystyy (muuten saadaan kameran maksimi). Vähentää viivettä.
   },
 
   malli: {
@@ -28,7 +29,8 @@ export const CONFIG = {
       full: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
     },
     kiihdytys: 'GPU', // 'GPU' tai 'CPU'. Jos GPU ei käynnisty, peli vaihtaa itse CPU:hun.
-    maxFps: 30,       // kuinka monta kertaa sekunnissa asento tunnistetaan (pienempi = kevyempi)
+    maxFps: 30,       // puhelimella: kuinka monta kertaa sekunnissa asento tunnistetaan (pienempi = kevyempi)
+    maxFpsTietokone: 60, // tietokoneella: sama (rajoittuu kameran kuvanopeuteen)
     luottamus: 0.5,   // 0–1, kuinka varma mallin pitää olla että kuvassa on ihminen
   },
 
@@ -75,8 +77,8 @@ export const CONFIG = {
 
   // Pisteiden pehmennys (One Euro -suodin): poistaa tärinän, mutta päästää nopeat liikkeet läpi.
   pehmennys: {
-    minCutoff: 1.2,    // pienempi = rauhallisempi hahmo paikallaan, mutta hieman enemmän viivettä
-    beta: 10,          // suurempi = nopeat liikkeet seuraavat tarkemmin
+    minCutoff: 1.5,    // pienempi = rauhallisempi hahmo paikallaan, mutta hieman enemmän viivettä (oli 1.2)
+    beta: 15,          // suurempi = nopeat liikkeet seuraavat tarkemmin, vähemmän viivettä (oli 10)
     dCutoff: 1.0,
     nakyvyysRaja: 0.5, // tätä epävarmemmat pisteet jätetään huomiotta
   },
@@ -160,7 +162,7 @@ export const CONFIG = {
   hahmo: {
     tiedosto: 'assets/nalle.glb',
     korkeus: 1.6,             // hahmon korkeus pelimaailmassa (m). Suurempi = isompi ruudulla, liikkeet näkyvät paremmin.
-    seurantaNopeus: 22,       // nivelten pehmennys: suurempi = tiukempi seuranta, pienempi = pehmeämpi
+    seurantaNopeus: 34,       // nivelten pehmennys: suurempi = tiukempi seuranta (vähemmän viivettä), pienempi = pehmeämpi. Oli 22.
     syvyys: 0.7,              // 0–1, kuinka paljon kameran suuntaista liikettä (kädet eteen) näytetään
     nojaus: 0.35,             // 0–1, kuinka paljon lantio kallistuu ylävartalon mukana
     askelS: 1.3,              // lapsen sivuaskel (S), joka siirtää hahmoa yhden kaistan verran
@@ -175,6 +177,7 @@ export const CONFIG = {
     kumarrusPaa: 15,          // astetta: pää painuu lisäksi näin paljon
     venytys: 0.14,            // hypyn venymis- ja laskeutumisen litistymisvoimakkuus (0 = pois)
     venytysPalautuminen: 7,   // kuinka nopeasti hahmo palautuu normaalimuotoon
+    hanta: false,             // näytetäänkö häntä (false = piilossa)
     hantaKulma: 18,           // hännän heilunta asteina (juostessa kaksinkertainen)
     hantaNopeus: 7,           // heiluntoja sekunnissa (rad/s)
     korvaJousto: 0.10,        // korvien heilahdus hypyissä
@@ -322,6 +325,9 @@ export const CONFIG = {
   // ---------- Juoksija (games/juoksija.js) ----------
   juoksija: {
     // Vauhti (m/s). Perusvauhti nousee kierroksen aikana vaikeuden mukana.
+    kamera: { taakse: 4.3, korkeus: 2.3, alas: 10 }, // m / m / astetta: kauempaa = nalle pienempi, vähemmän alas = nalle alempana ruudulla
+    hyppyKorkeus: 0.95,        // m: nallen loikka Juoksijassa (aita on 0,62 m, joten jalat menevät selvästi yli)
+    hyppyKesto: 0.7,           // s: loikan kesto Juoksijassa (pidempi = leijuu aidan yli)
     vauhtiAlku: 6.0, vauhtiLoppu: 8.5,
     turboKerroin: 0.55,        // juoksu paikallaan: vauhti kasvaa näin paljon (0,55 = +55 %)
     turboPehmennys: 4,         // kuinka nopeasti turbo kytkeytyy (1/s)
@@ -354,7 +360,13 @@ export const CONFIG = {
     nappiKorkeaY: 1.9,         // m: korkea nappi (kurota tai hypätä)
     nappiSade: 0.55,           // m: käden osuma-alue
     vartaloSade: 0.45,         // m: matalan napin keruu kehosta
-    nappiPisteet: 1, nappiSivuPisteet: 2, nappiKorkeaPisteet: 2,
+    nappiPisteet: 1, nappiSivuPisteet: 2,
+    timanttiKorkeus: 1.5,      // m: tätä korkeammalla olevat kerättävät ovat timantteja (hypyn tai kurotuksen takana)
+    timanttiPisteet: 3,        // pisteet timantista
+    timanttiKipinat: 14,       // kipinöitä timantin keräämisestä
+    ylitysPisteet: 1,          // pisteet aidan tai palkin onnistuneesta ylityksestä
+    ylitysKipinat: 16,         // tähtipurske ylityksestä
+    hiukkasia: 90,             // hiukkasten enimmäismäärä (purskeet)
     sivuX: 0.85,               // m: sivunappien etäisyys nallen kaistasta
     // Lisävoimat
     voimaVali: 130,            // m: näin usein lisävoima
@@ -371,6 +383,8 @@ export const CONFIG = {
       vasen: '#2D8CFF', oikea: '#FF4057', nappi: '#FFB347',
       merkkiAita: '#FFB020', merkkiPalkki: '#B866FF', merkkiKivi: '#FF4057',
       kilpi: '#7FD6FF', magneetti: '#FF3B4E',
+      timanttiYla: '#B9FFF0', timanttiAla: '#22C7A9', timanttiHohde: '#0E5A4C', // minttu, ei sekoitu siniseen (vasen)
+      timanttiKipina: 0xB9FFF0, ylitysKipina: 0xFFC93C,
     },
     merkkiLeveys: 0.85, merkkiPituus: 2.2,
     viivat: 26,                // nopeusviivojen määrä

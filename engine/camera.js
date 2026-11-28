@@ -22,7 +22,7 @@ export async function startCamera(video, cfg, facing) {
       audio: false,
       video: {
         facingMode: { ideal: facing },
-        width: { ideal: k.leveys }, height: { ideal: k.korkeus }, frameRate: { ideal: k.fps },
+        width: { ideal: k.leveys }, height: { ideal: k.korkeus }, frameRate: { ideal: matchMedia('(pointer: coarse)').matches ? k.fps : (k.fpsTietokone || k.fps) },
       },
     });
   } catch (err) {

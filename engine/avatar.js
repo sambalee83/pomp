@@ -90,6 +90,8 @@ export class Avatar {
     this.legRest = this.bones.Reisi_O.getWorldPosition(V()).y - ankle.y;   // jalan pituus pystyssä
     this.footDir = {};                       // jalkaterien lepoasennon suunta: pidetään vaakatasossa
     for (const n of ['Jalkatera_O', 'Jalkatera_V']) this.footDir[n] = UP.clone().applyQuaternion(this.bones[n].getWorldQuaternion(q));
+    // Häntä piiloon: hännän luu kutistetaan (malli ja luuranko pysyvät ennallaan, config hahmo.hanta)
+    if (!H.hanta) this.bones.Hanta.scale.setScalar(1e-4);
     this.ready = true;
   }
 
@@ -146,8 +148,9 @@ export class Avatar {
     let hop = 0;
     if (this.hopT >= 0) {
       this.hopT += dt;
-      const p = this.hopT / H.hyppyKesto;
-      if (p >= 1) this.hopT = -1; else hop = 4 * p * (1 - p) * H.hyppyKorkeus;
+      // Peli voi antaa oman loikan (avatar.hyppyKorkeus / hyppyKesto), muuten config hahmo
+      const p = this.hopT / (this.hyppyKesto ?? H.hyppyKesto);
+      if (p >= 1) this.hopT = -1; else hop = 4 * p * (1 - p) * (this.hyppyKorkeus ?? H.hyppyKorkeus);
     }
     // Kyykky: vartalo laskee korostetusti, polvet koukistuvat. Ilmassa jalat vedetään koukkuun.
     let squat = 0;

@@ -195,13 +195,15 @@ export class UI {
   }
 
   // Tauko: jatko eleellä (kädet ylös) tai painikkeesta, myös hiirellä ja kosketuksella
-  tauko(paalla, onJatka, onValikko) {
+  tauko(paalla, onJatka, onValikko, onKalibroi) {
     if (!paalla) { this.piilotaRuutu(); return; }
     this.nayta('tauko', '<div class="taulu"><div class="iso-kuva">✋✋</div><div class="otsikko">Tauko</div><p class="alaotsikko">Nosta kädet ylös jatkaaksesi</p>' +
-      '<div class="napit">' + puu('jatka', nappiSis('▶', 'Jatka'), 'iso') + puu('valikko', nappiSis('⌂', 'Valikko'), 'iso toinen') + '</div></div>');
+      '<div class="napit">' + puu('jatka', nappiSis('▶', 'Jatka'), 'iso') + puu('valikko', nappiSis('⌂', 'Valikko'), 'iso toinen') +
+      (onKalibroi ? puu('kalibroi', nappiSis('🧍', 'Uusi pelaaja'), 'iso toinen') : '') + '</div></div>');
     const b = this.ruutu.querySelectorAll('.puu');
     if (onJatka) this.rekisteroi(b[0], onJatka);
     if (onValikko) this.rekisteroi(b[1], onValikko);
+    if (onKalibroi) this.rekisteroi(b[2], onKalibroi);
   }
 
   yhteenveto(t, onUudelleen, onValikko) {

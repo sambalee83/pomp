@@ -3,6 +3,7 @@
 // Pelaa vain ctx.motion.state-tilaa ja tapahtumia. Kaikki oliot poolissa (ei uusia olioita ruudun aikana).
 import { CONFIG } from '../config.js';
 import { createWorld, osa, yhdista, mykky } from '../engine/environment.js';
+import { Hiukkaset } from './peliosat.js';
 
 export const ASETUKSET = CONFIG.juoksija; // säätöarvot: config.js
 
@@ -25,6 +26,9 @@ export default class Juoksija {
     this.vapaa = [];
     this.rnd = Math.random;
     this.perusFov = ctx.cfg.kamera3d.kuvakulma;
+    ctx.world.setCamera({ ...A.kamera });             // kauempaa ja ylempää: nalle pienempi ja alempana
+    ctx.avatar.hyppyKorkeus = A.hyppyKorkeus;         // korkeampi ja pidempi loikka: nalle ylittää aidan selvästi
+    ctx.avatar.hyppyKesto = A.hyppyKesto;
 
     const seuraa = (o) => (this.vapaa.push(o), o);
     const lambert = seuraa(new T.MeshLambertMaterial({ vertexColors: true }));
@@ -69,9 +73,17 @@ export default class Juoksija {
       ...[-0.2, 0.2].map((x) => osa(T, new T.BoxGeometry(0.14, 0.24, 0.14).translate(x, 0.1, 0), '#F4F4F4', '#FF3B4E')),
     ]);
     const kilpi = osa(T, new T.IcosahedronGeometry(0.3, 1).translate(0, 0.3, 0), '#59C8FF', '#D6F4FF');
+    // Timantti: kaksi kartiota (8 tahkoa), kirkas ja harvinaisempi kuin nappi
+    const timantti = yhdista(T, [
+      osa(T, new T.ConeGeometry(0.26, 0.16, 8).translate(0, 0.08, 0), A.varit.timanttiYla, A.varit.timanttiYla),
+      osa(T, new T.ConeGeometry(0.26, 0.36, 8).rotateX(PI).translate(0, -0.18, 0), A.varit.timanttiAla, A.varit.timanttiYla),
+    ]);
 
     this.obM = [mesh(aita, lambert, 12), mesh(palkki, lambert, 12), mesh(kivi, lambert, 8)];
     this.nappiM = mesh(nappi, lambert, 56);
+    this.timanttiMat = seuraa(new T.MeshLambertMaterial({ vertexColors: true, emissive: A.varit.timanttiHohde }));
+    this.timanttiM = mesh(timantti, this.timanttiMat, 56);
+    this.hiukkaset = new Hiukkaset(T, this.ryhma, A.hiukkasia);
     this.voimaM = [mesh(magneetti, lambert, 2), mesh(kilpi, lambert, 2)];
 
     // Maamerkit esteiden edessä: väritetty polku ja nuolet kohti nallea
@@ -110,7 +122,7 @@ export default class Juoksija {
     // Esteet (kind 0 aita, 1 palkki, 2 kivi), napit ja lisävoimat: taulukot, poisto vaihtamalla viimeisen kanssa
     this.on = 0; this.ox = new Float32Array(20); this.oz = new Float32Array(20); this.ok = new Uint8Array(20); this.os = new Uint8Array(20);
     this.bn = 0; this.bx = new Float32Array(56); this.by = new Float32Array(56); this.bz = new Float32Array(56);
-    this.bs = new Int8Array(56); this.bp = new Float32Array(56);
+    this.bs = new Int8Array(56); this.bp = new Float32Array(56); this.bk = new Uint8Array(56); // bk 1 = timantti
     this.vn = 0; this.vx = new Float32Array(2); this.vz = new Float32Array(2); this.vk = new Uint8Array(2);
     this.ilm = [];      // tulevat puheilmoitukset
 
@@ -139,6 +151,7 @@ export default class Juoksija {
     if (this.bn >= 56) return;
     const i = this.bn++;
     this.bx[i] = x; this.by[i] = y; this.bz[i] = -(s - this.matka); this.bs[i] = puoli; this.bp[i] = this.rnd() * TAU;
+    this.bk[i] = !puoli && y >= A.timanttiKorkeus ? 1 : 0; // korkealla (hypyn tai kurotuksen takana) on timantti
   }
   lisaaVoima(kind, x, s) {
     if (this.vn >= 2) return;
@@ -241,7 +254,7 @@ export default class Juoksija {
         const k = this.ok[i];
         const selvia = k === 0 ? ilmassa : k === 1 ? kyykyssa
           : (Math.abs(this.ox[i] - ax) > A.kiviLeveys || ay > A.kiviHyppyKorkeus);
-        if (selvia) this.os[i] = 1; else if (this.suoja <= 0) osuttu = true;
+        if (selvia) { this.os[i] = 1; if (k < 2) this.ylitetty(k, ax, ay); } else if (this.suoja <= 0) osuttu = true;
       }
       i++;
     }
@@ -278,7 +291,8 @@ export default class Juoksija {
         else if (!sivu && by < 1.0 && Math.abs(bx - ax) < A.vartaloSade && Math.abs(z) < 0.6) kerattu = 1;
       }
       if (kerattu) {
-        let p = sivu ? A.nappiSivuPisteet : this.by[i] > 1.5 ? A.nappiKorkeaPisteet : A.nappiPisteet;
+        let p = sivu ? A.nappiSivuPisteet : this.bk[i] ? A.timanttiPisteet : A.nappiPisteet;
+        if (this.bk[i]) this.hiukkaset.purske(this.bx[i], this.by[i], z, A.varit.timanttiKipina, A.timanttiKipinat, 3, 0.05, 0.5, 1, 4);
         if (this.turbo > A.turboRaja) p += A.turboPisteLisa;
         this.tmp.set(this.bx[i], this.by[i], z);
         ctx.audio.soita('napsu');
@@ -309,7 +323,18 @@ export default class Juoksija {
       if (n.s - this.matka < v * A.puheEtu + 4) { this.ilmoita(n, d); this.ilm.splice(i, 1); } else i++;
     }
 
+    this.hiukkaset.update(dt);
     this.piirra(t, dt, ax);
+  }
+
+  // Este ylitetty (aita hypyllä, palkki kyykyllä): pisteet, ääni ja tähtipurske nallen jalkojen alta
+  ylitetty(k, ax, ay) {
+    const H = this.hiukkaset;
+    H.purske(ax, ay + 0.2, 0, A.varit.ylitysKipina, A.ylitysKipinat, 3.5, 0.06, 0.6, 1.2, 5);
+    H.purske(ax, ay + 0.2, 0, 0xFFFFFF, 6, 2.5, 0.04, 0.4, 1, 3);
+    this.tmp.set(ax, ay + 1.2, 0);
+    this.ctx.round.osuma(A.ylitysPisteet, { paikka: this.tmp });
+    this.ctx.audio.soita(k === 0 ? 'hyppy' : 'kyykky');
   }
 
   puhu(teksti, pakko) {
@@ -344,7 +369,7 @@ export default class Juoksija {
   }
   poistaNappi(i) {
     const n = --this.bn;
-    this.bx[i] = this.bx[n]; this.by[i] = this.by[n]; this.bz[i] = this.bz[n]; this.bs[i] = this.bs[n]; this.bp[i] = this.bp[n];
+    this.bx[i] = this.bx[n]; this.by[i] = this.by[n]; this.bz[i] = this.bz[n]; this.bs[i] = this.bs[n]; this.bp[i] = this.bp[n]; this.bk[i] = this.bk[n];
   }
   poistaVoima(i) {
     const n = --this.vn;
@@ -377,11 +402,15 @@ export default class Juoksija {
     this.merkkiM.count = this.on; this.merkkiM.instanceMatrix.needsUpdate = true;
     if (this.merkkiM.instanceColor) this.merkkiM.instanceColor.needsUpdate = true;
 
+    let nn = 0, nt = 0;
     for (let i = 0; i < this.bn; i++) {
-      this.asetaM(this.nappiM, i, this.bx[i], this.by[i] + Math.sin(t * 3 + this.bp[i]) * 0.05, this.bz[i], t * 2.6 + this.bp[i], 1, 1, 1);
-      this.nappiM.setColorAt(i, this.bs[i] === 1 ? this.cOikea : this.bs[i] === -1 ? this.cVasen : this.cNappi);
+      const y = this.by[i] + Math.sin(t * 3 + this.bp[i]) * 0.05;
+      if (this.bk[i]) { const s = 1 + 0.08 * Math.sin(t * 7 + this.bp[i]); this.asetaM(this.timanttiM, nt++, this.bx[i], y, this.bz[i], t * 3 + this.bp[i], s, s, s); continue; }
+      this.asetaM(this.nappiM, nn, this.bx[i], y, this.bz[i], t * 2.6 + this.bp[i], 1, 1, 1);
+      this.nappiM.setColorAt(nn++, this.bs[i] === 1 ? this.cOikea : this.bs[i] === -1 ? this.cVasen : this.cNappi);
     }
-    this.nappiM.count = this.bn; this.nappiM.instanceMatrix.needsUpdate = true;
+    this.timanttiM.count = nt; this.timanttiM.instanceMatrix.needsUpdate = true;
+    this.nappiM.count = nn; this.nappiM.instanceMatrix.needsUpdate = true;
     if (this.nappiM.instanceColor) this.nappiM.instanceColor.needsUpdate = true;
 
     const vm = [0, 0];
@@ -431,6 +460,8 @@ export default class Juoksija {
     for (const o of this.vapaa) if (o.dispose) o.dispose();
     this.maailma.dispose();
     if (av.root) { av.root.rotation.set(0, 0, 0); av.root.visible = true; }
+    av.hyppyKorkeus = undefined; av.hyppyKesto = undefined;
+    this.hiukkaset.dispose(this.ryhma);
     ctx.world.setCamera();
   }
 }

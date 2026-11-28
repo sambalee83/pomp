@@ -226,7 +226,7 @@ Jokainen vaihe aloitetaan erikseen ja pysähdytään sen jälkeen.
 | 2. Käyttöliittymä | Aloitus, elevalikko, tauko, ajastin, elämät ja jatkaminen, combo, äänet, puhutut ohjeet, visuaalinen tyyli ja efektit, yhteenveto, ennätykset, asetukset | Valikossa liikutaan pelkällä kädellä 3 m päästä. |
 | 3. Hedelmäsamurai | Peli, pommit, kultainen hedelmä | Lapsi pelaa kierroksen läpi ilman aikuisen apua. |
 | 4. Seinä tulee | Peli, asentojen vertailu, 6 asentoa | Jokainen asento tunnistuu, kun lapsi tekee sen oikein. |
-| 5. Juoksija | Polku, kaistat, esteet, timantit, juoksu- ja automaattitila | Juoksutahti näkyy nopeutena viiveettä. Automaattitila toimii ilman juoksua. |
+| 5. Juoksija | Polku, kaistat, esteet, napit ja timantit, juoksu- ja automaattitila | Juoksutahti näkyy nopeutena viiveettä. Automaattitila toimii ilman juoksua. |
 | 6. Maalivahti ja viimeistely | Maalivahti, teemamaailmat, lisävoimat | Kaikki neljä peliä valikosta pelattavissa. |
 
 Vaiheen 1b jälkeen pidetään testisessio lapsen kanssa ja säädetään config.js:n arvot ennen pelien rakentamista.
@@ -247,6 +247,7 @@ Vaihe 1b on toteutettu, ja 2D-testikenttä on korvattu kokonaan. Ensimmäinen iP
 - Versio 0.2.2: kyykyssä kumarrus. Juoksun tunnistus korjattu: vanha vaati tarkkaa vuorottelua ja pysähtyi epäsymmetrisessä tai matalassa juoksussa (simulaattoritestissä 38–100 % ajasta pysähdyksissä), uusi juoksee niissä tasaisesti.
 - Versio 0.3.0: vaihe 2, kaikki neljä minipeliä pelattavissa valikosta (Maalivahti uusi). Säätöarvot config.js:ssä.
 - Versio 0.3.1: kaikki toimii myös napeilla (Ohita kalibrointi, tauko-nappi, tauon Jatka/Valikko, asetukset valikosta), painettu nappi vaihtaa väriä. Seinä tulee kuvataan takaa ja nalle on puoliläpinäkyvä seinän tullessa.
+- Versio 0.3.2: Juoksijassa kerätään nappeja ja timantteja (timantit korkealla, 3 pistettä). Nallen loikka on Juoksijassa korkeampi ja esteen ylitys palkitaan tähtipurskeella ja pisteellä. Juoksijan kamera kauempana. Häntä poistettu näkyvistä (config hahmo.hanta). Taukoruudussa Uusi pelaaja -painike (kalibroi uudelleen). Viivettä vähennetty: tiukempi seuranta ja kevyempi pehmennys, tietokoneella kamera ja tunnistus jopa 60 kertaa sekunnissa. Tietokone on pääasiallinen pelilaite.
 
 Minipelien rajapinta: pelit lukevat `motion.state` (hyppy, kyykky, kaista, juoksun vauhti, kädet kehoyksiköissä) ja `motion.takeEvents()` (jump, land, squat, squatEnd, lane, step, pauseGesture, lost, found). Raakapisteisiin ei kosketa.
 
