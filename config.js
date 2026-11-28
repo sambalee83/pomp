@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.2.2 (vaihe 1b: 3D-testikenttä)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.3.0 (vaihe 2: neljä minipeliä)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -204,5 +204,364 @@ export const CONFIG = {
     vasen: '#2D8CFF',
     keltainen: '#FFC93C',
     tumma: '#3A2156',
+  },
+
+  // ===== Pelien ja moottorin osien omat säätöarvot =====
+
+  // ---------- Äänet (engine/audio.js) ----------
+  aanet: {
+    paaAani: 0.5,        // äänenvoimakkuus 0–1
+    musiikkiAani: 0.07,  // taustamusiikin voimakkuus (hiljainen)
+    musiikkiTahti: 0.55, // s, aika musiikin nuottien välillä
+    puheNopeus: 0.95,    // puheen nopeus (1 = normaali)
+    puheKorkeus: 1.1,    // puheen korkeus (lapsiystävällinen, hieman korkea)
+  },
+
+  // ---------- Valikot, HUD ja ponnahdukset (engine/ui.js) ----------
+  kayttoliittyma: {
+    osumaAla: 14,          // px, kuinka paljon painikkeen aluetta laajennetaan käden osumatestissä
+    mittaVali: 0.4,        // s, väli jolla painikkeiden paikat mitataan uudelleen (animaatioiden jälkeen)
+    vihjeViive: 0.6,       // s, vihje piilotetaan, jos sitä ei päivitetä tämän ajan sisällä
+    popupMaara: 8,         // popup-tekstien kierrätysmäärä
+    popupKesto: 900,       // ms
+    popupNousu: 90,        // px, kuinka ylös popup nousee
+    laskuriKesto: 900,     // ms, numeron animaatio
+    nytKesto: 700,         // ms, "Nyt!"-tekstin animaatio
+    loppuHuomioAika: 10,   // s, ajastinpalkki muuttuu punertavaksi tämän jälkeen
+    konfettiMaara: 28,     // kappaletta uuden ennätyksen konfetissa
+    konfettiKesto: 2200,   // ms
+    valikkoRivit: [67, 41], // %, valikon tiilten korkeus polulla (vuorotellen alhaalla ja ylhäällä)
+    asetusValinnat: {      // vanhempien asetusvalinnat
+      kierroksenPituus: [60, 75, 90],
+      vaikeus: ['helppo', 'normaali', 'vaikea'],
+    },
+  },
+
+  // ---------- Pelien maailma: metsä, polku, aukio, kenttä (engine/environment.js) ----------
+  ymparisto: {
+    // Värit (lämmin, iloinen, "käsityö")
+    varit: {
+      ruoho: '#7CC74B', ruohoVaalea: '#A2DB62', ruohoTumma: '#5FAE3F',
+      kukkaA: '#FFFFFF', kukkaB: '#FFD84A',
+      polku: '#EBD3A2', polunReuna: '#D4AE74', ommel: '#A8703C',
+      lehvaAla: '#3F9A47', lehvaYla: '#86D056',
+      kuusiAla: '#2A8A55', kuusiYla: '#56BE72',
+      runko: '#8A5A34', runkoVaalea: '#A97646',
+      kiviAla: '#A39B8D', kiviYla: '#CFC8BA',
+      sieniHattu: '#EA4A3C', sieniVarsi: '#FFF1D8',
+      nappi: '#D99A52', nappiYla: '#F0BE78', nappiReika: '#6E4020',
+      pilviYla: '#FFFFFF', pilviAla: '#D2E6F6',
+      kukkulat: ['#6CC25C', '#5BB059', '#85CE66'],
+      maali: '#FFFFFF', huopa: '#F5DCA8', huopaOmmel: '#B6783F',
+      kentta: ['#74C247', '#86D057'], kentanViiva: '#FFFFFF',
+    },
+    // Polku (Juoksija)
+    polku: {
+      leveys: 3.4,          // m, koko polku reunoineen (kaistat 3 x 0,9 m + reunat)
+      kaistaLeveys: 0.9,    // m (sama kuin config maailma.kaistaLeveys)
+      edessa: 85,           // m nallen edessä näkyvä pituus (sumu piilottaa lopun)
+      takana: 6,            // m nallen takana: tähän asti maisema liikkuu ennen kierrätystä
+      kaistaTinttiAlpha: 0.5, // sininen/punainen sävy polun päällä (0–1): hillitty mutta selvä
+      laattaPituus: 2.4,    // m, polun kuvion toistoväli (ommelkatkot)
+    },
+    ruohoLaatta: 6,         // m, ruohotekstuurin toistoväli
+    // Kokonaismäärät tyypeittäin (kolmioita ~35 000 alle, piirtokutsuja ~12)
+    tyypit: {
+      polku: {
+        taivasYla: '#4FB0F2', horisontti: '#D9F0F0', sumuAlku: 16, sumuLoppu: 78,
+        valot: { taivas: '#CFEAFF', maa: '#9AB05A', ymparisto: 1.9, aurinko: 2.2, aurinkoVari: '#FFE6B0', reuna: 1.0, reunaVari: '#FFF2D0' },
+        maarat: { pyoreaPuu: 26, kuusi: 20, pensas: 34, kivi: 16, sieni: 14, nappi: 7, kukkula: 12, pilvi: 9 },
+        puuX: [3.4, 20],    // m sivulle polun keskeltä (kaistat pidetään tyhjinä)
+        pensasX: [2.3, 6.5], kiviX: [2.4, 9], sieniX: [2.2, 5], nappiX: [2.8, 7],
+        kukkulaKulma: 100,  // astetta eteen päin kumpaankin suuntaan
+      },
+      aukio: {
+        taivasYla: '#4FB0F2', horisontti: '#D9F0F0', sumuAlku: 18, sumuLoppu: 85,
+        valot: { taivas: '#CFEAFF', maa: '#9AB05A', ymparisto: 1.9, aurinko: 2.2, aurinkoVari: '#FFE6B0', reuna: 1.0, reunaVari: '#FFF2D0' },
+        maarat: { pyoreaPuu: 28, kuusi: 20, pensas: 30, kivi: 12, sieni: 14, nappi: 6, kukkula: 12, pilvi: 9 },
+        huopaSade: 3.6,     // m, tikattu huopamatto nallen alla
+        puuR: [10, 24], pensasR: [6.5, 13], kiviR: [4.8, 11], sieniR: [3.9, 7.5], nappiR: [4.4, 9],
+        kukkulaKulma: 180,
+      },
+      kentta: {
+        taivasYla: '#4FB0F2', horisontti: '#D9F0F0', sumuAlku: 18, sumuLoppu: 85,
+        valot: { taivas: '#CFEAFF', maa: '#9AB05A', ymparisto: 2.2, aurinko: 2.3, aurinkoVari: '#FFE6B0', reuna: 1.0, reunaVari: '#FFF2D0' },
+        maarat: { pyoreaPuu: 26, kuusi: 18, pensas: 34, kivi: 8, sieni: 10, nappi: 4, kukkula: 12, pilvi: 9 },
+        kentanLeveys: 9, kentanPituus: 18, kentanTakaraja: 3, // m; z = +3 ... -15
+        maaliZ: 0.8, maaliLeveys: 3.2, maaliKorkeus: 2.0, maaliSyvyys: 0.7, maaliTakaKorkeus: 0.9,
+        verkkoRuutu: 0.2,  // m, verkon silmäkoko
+        verkkoPeitto: 0.3, // 0–1, verkon näkyvyys (pieni = nalle näkyy verkon läpi selvästi)
+        puuX: [7.5, 22], pensasX: [5.2, 5.7], kiviX: [6.5, 14], sieniX: [5.9, 8.5], nappiX: [6.4, 9.5],
+        kukkulaKulma: 180,
+      },
+    },
+    // Taivas ja pilvet
+    taivasSade: 120,        // m, taivaskupu
+    pilviNopeus: 0.6,       // m/s, pilvien ajelehtiminen
+    pilviKorkeus: [8, 14],  // m
+    pilviEtaisyys: [42, 85],
+    pilviKoko: [1.0, 2.0],
+    kukkulaSade: [58, 82], kukkulaKoko: [15, 28], kukkulaKorkeus: [5, 9],
+    // Puiden koot (kerroin perusmuotoon: pyöreä puu ~4,4 m, kuusi ~5 m)
+    puuKoko: [0.8, 1.5], pensasKoko: [0.8, 1.5], kiviKoko: [0.6, 1.8], sieniKoko: [0.9, 1.7], nappiKoko: [0.9, 1.6],
+    varianssi: 0.18,        // yksittäisten esineiden värisävyn vaihtelu (0 = kaikki samanvärisiä)
+    siemen: 11,             // satunnaisluvun siemen (sama maisema joka kerta)
+  },
+
+  // ---------- Juoksija (games/juoksija.js) ----------
+  juoksija: {
+    // Vauhti (m/s). Perusvauhti nousee kierroksen aikana vaikeuden mukana.
+    vauhtiAlku: 6.0, vauhtiLoppu: 8.5,
+    turboKerroin: 0.55,        // juoksu paikallaan: vauhti kasvaa näin paljon (0,55 = +55 %)
+    turboPehmennys: 4,         // kuinka nopeasti turbo kytkeytyy (1/s)
+    turboPisteLisa: 1,         // lisäpiste napista, kun turbo on päällä
+    turboRaja: 0.3,            // turbon taso, jonka yli lisäpiste ja magneettivaikutus
+    turboKuvakulma: 9,         // asteen kuvakulman potku turbossa (nopeuden tuntu)
+    juoksuVauhtiKerroin: 1.3,  // jos automaattijuoksu on pois: vauhti = perus * tämä * juoksu (0–1)
+    // Kaistat ja kaukana näkyminen
+    kaistaX: [-0.9, 0, 0.9],
+    syntyEtaisyys: 62,         // m: näin kaukana uutta sisältöä luodaan (sumu piilottaa)
+    poistoZ: 3.0,              // m: tämän jälkeen (kameran kohdalla) olio poistetaan
+    alkuMatka: 20,             // m: ensimmäinen sisältö on näin kaukana
+    // Esteet
+    esteVali: 15,              // m: vähintään näin pitkä tauko esteen jälkeen
+    kivi2Raja: 0.3,            // vaikeus, jonka jälkeen kahden kiven rivejä
+    palkkiRaja: 0.12,          // vaikeus, jonka jälkeen roikkuvia palkkeja
+    osumaSyvyys: 0.35,         // m: esteen puolikas paksuus törmäyksessä
+    osumaLeveys: 0.3,          // m: nallen puolikas paksuus
+    kiviLeveys: 0.62,          // m: kiven ja nallen keskipisteiden raja sivusuunnassa
+    kiviHyppyKorkeus: 0.4,     // m: näin korkealta kiven yli pääsee
+    ilmassaKorkeus: 0.1,       // m: tätä korkeammalla = ilmassa (aita ohitettu)
+    liikeAnteeksi: 0.15,       // s: hypyn/kyykyn alku- ja loppuhetken armo
+    suoja: 1.5,                // s: törmäyksen jälkeinen suoja-aika
+    kompastusKesto: 0.75,      // s
+    kompastusKallistus: 0.45,  // rad: nalle kallistuu taakse
+    kompastusHorjunta: 0.3,    // rad
+    // Napit
+    nappiVali: 1.3,            // m: nappien väli jonossa
+    nappiKorkeus: 0.8,         // m: tavallinen nappi
+    nappiKorkeaY: 1.9,         // m: korkea nappi (kurota tai hypätä)
+    nappiSade: 0.55,           // m: käden osuma-alue
+    vartaloSade: 0.45,         // m: matalan napin keruu kehosta
+    nappiPisteet: 1, nappiSivuPisteet: 2, nappiKorkeaPisteet: 2,
+    sivuX: 0.85,               // m: sivunappien etäisyys nallen kaistasta
+    // Lisävoimat
+    voimaVali: 130,            // m: näin usein lisävoima
+    magneettiAika: 7, kilpiAika: 12,
+    magneettiMatka: 14,        // m: näin kauas eteen magneetti vetää nappeja
+    magneettiVeto: 6,          // vedon voimakkuus (1/s)
+    // Puhe (opettaa oikean ja vasemman)
+    puheRaja: 0.6,             // vaikeus, jonka jälkeen kaistapuhe loppuu
+    puheEtu: 2.6,              // s ennen estettä
+    puheTauko: 3.2,            // s: vähintään näin pitkä väli puheiden välillä
+    sivuPuheTodennakoisyys: 0.7,
+    // Väriä
+    varit: {
+      vasen: '#2D8CFF', oikea: '#FF4057', nappi: '#FFB347',
+      merkkiAita: '#FFB020', merkkiPalkki: '#B866FF', merkkiKivi: '#FF4057',
+      kilpi: '#7FD6FF', magneetti: '#FF3B4E',
+    },
+    merkkiLeveys: 0.85, merkkiPituus: 2.2,
+    viivat: 26,                // nopeusviivojen määrä
+    viivaPituus: 3,
+  },
+
+  // ---------- Hedelmäsamurai (games/hedelma.js) ----------
+  hedelma: {
+    maailma: 'aukio',               // ympäristön tyyppi (engine/environment.js)
+    kamera: { taakse: 3.5, korkeus: 2.35, alas: 17 }, // m / m / astetta; hieman ylempää, jotta nalle ei peitä hedelmiä
+    kokoKerroin: 1.3,               // kaikkien hedelmien koko (TV 3 m päästä: isot ja selkeät)
+    // Osuma: käsi viipaloi, kun se liikkuu tarpeeksi nopeasti hedelmän lähellä
+    osuma: {
+      lisaSade: 0.2,                // m, anteliaisuus hedelmän säteen päälle
+      syvyys: 0.75,                 // m, kuinka kaukana (Z) käden tasosta hedelmä saa olla
+      minNopeus: 1.6,               // m/s, käden maailmanopeus, jolla liike lasketaan viipaloinniksi (tai motion: slashing)
+      maxNopeus: 30,                // m/s, tätä nopeampi on tunnistuksen hyppy, ei viipalointia
+      viuhAika: 0.25,               // s, viuh-äänen vähimmäisväli
+    },
+    // Mihin hedelmä lennätetään (huipun paikka). x suhteessa nallen paikkaan.
+    tahtain: {
+      xMax: 1.05,                   // m, sivuttaisraja nallesta (kädet ylettyvät ~0,9–1,1)
+      yMin: 1.0, yMax: 1.95,        // m, huipun korkeus
+      zKadesta: -0.3,               // m, huipun Z suhteessa käsien Z:aan (negatiivinen = eteenpäin)
+      zHajonta: 0.12,               // m
+      nalleEsto: 0.5,               // m, tämän sisällä keskellä huippu pidetään yli nallen pään (nalle ei peitä)
+      nalleYla: 1.85,               // m
+      erillaan: 0.55,               // m, yhtä aikaa huipulle tulevat hedelmät ovat vähintään näin kaukana toisistaan
+    },
+    // Lentoradat
+    lento: {
+      huippuAlku: 1.2, huippuLoppu: 0.9,   // s, aika laukaisusta huippuun (helpolla pitkä, lopussa lyhyempi)
+      huippuHajonta: 0.12,                 // s
+      sivuX: [2.0, 2.8],                   // m, sivulta tulevan lähtöpaikka nallesta
+      syvyysKerroin: 1.3,                  // syvyydestä tulevat ovat hitaampia (huippuaika kertaa tämä)
+      syvyysZ: [-3.6, -2.8],               // m, syvyydestä tulevan lähtö-Z
+      maxZ: 3.0,                           // m, tämän taakse lentänyt hedelmä poistetaan (hudiksi)
+      pyoriminen: 4,                       // rad/s, hedelmän pyöriminen
+    },
+    // Hedelmien jako: tyyppi arvotaan painojen mukaan
+    lajit: {
+      meloni:     { r: 0.24, kpl: 4, paino: 2, mehu: 0xFF3B55 },
+      appelsiini: { r: 0.14, kpl: 5, paino: 3, mehu: 0xFF9A1F },
+      omena:      { r: 0.13, kpl: 5, paino: 3, mehu: 0xE6F58C },
+      banaani:    { r: 0.20, kpl: 4, paino: 2, mehu: 0xFFF0A0 },
+      kulta:      { r: 0.22, kpl: 2, paino: 0, mehu: 0xFFD84A, koko: 1.3 },
+      pommi:      { r: 0.15, kpl: 4, paino: 0, mehu: 0x2A2E48 },
+    },
+    // Syöttö: milloin ja montako hedelmää
+    syotto: {
+      valiAlku: 1.5, valiLoppu: 0.75,      // s, hedelmäryhmien väli kierroksen alussa / lopussa
+      yhtaikaaAlku: 3, yhtaikaaLoppu: 6,   // montako hedelmää saa olla yhtä aikaa ilmassa
+      ryhmaTodLoppu: 0.55,                 // todennäköisyys, että ryhmässä on 2 hedelmää (lopussa; alussa 0)
+      kolmeTod: 0.2,                       // todennäköisyys 3 hedelmän ryhmälle, kun vaikeus > 0.55
+      ryhmaVali: 0.22,                     // s, ryhmän hedelmien väli
+      alkuViive: 0.6,                      // s, ensimmäinen hedelmä
+    },
+    pommit: {
+      alkaen: 5,                           // s, ennen tätä ei pommeja
+      todAlku: 0.05, todLoppu: 0.22,       // todennäköisyys, että laukaisu on pommi
+      max: 2,                              // montako pommia saa olla ilmassa
+      kipinaTahti: 40,                     // kipinää/s sulakkeesta
+      sulakeX: 0.055, sulakeY: 0.30,       // m, sulakkeen kärki pommin keskipisteestä (ennen kokoa)
+    },
+    kulta: { vali: [14, 20], ensimmainen: 9, huippuKerroin: 1.25 }, // s, kultaisen hedelmän väli
+    // Oikea/vasen-merkintä
+    merkki: {
+      vali: [6, 9],                        // s, merkityn hedelmän väli
+      bonus: 2,                            // lisäpisteet, kun viipaloi oikealla kädellä
+      rengasKoko: 1.5,                     // renkaan koko hedelmän sädettä kohti
+    },
+    pisteet: { perus: 1, kulta: 10, vetoAika: 0.4 }, // veto: monta hedelmää 0,4 s sisällä -> +1, +2 ...
+    vaikeusKerroin: { helppo: 0.8, normaali: 1, vaikea: 1.25 }, // kertoo syöttötahdin
+    // Tehosteet
+    tehoste: {
+      ilmaantuminen: 0.28,                 // s, hedelmän skaalautuminen sisään
+      heilahdus: 0.3,                      // squash/stretch-voimakkuus laukaisussa
+      erkaantuminen: 1.1,                  // m/s, puolikkaiden erkanemisnopeus
+      puolikasPaino: 9, puolikasElo: 1.6,  // m/s², s
+      mehuMaara: 14, mehuNopeus: 3.2, mehuKoko: 0.05, mehuElo: 0.6,
+      vanaPisteita: 10, vanaElo: 0.22, vanaLeveys: 0.09, // viiltojälki
+      kulmaPaino: 9.8,                     // hiukkasten painovoima
+    },
+    varit: { vanaOikea: 0xFF4057, vanaVasen: 0x2D8CFF, varjo: 0x000000 },
+  },
+
+  // ---------- Seinä tulee (games/seina.js) ----------
+  seina: {
+    // --- Seinän liike ja tempo ---
+    alkuEtaisyys: 8,          // m: mistä seinä lähtee nallen takaa (z)
+    tulonAikaAlku: 6.0,       // s: kuinka kauan seinä tulee perille kierroksen alussa (hidas)
+    tulonAikaLoppu: 3.2,      // s: sama kierroksen lopussa (round.vaikeus = 1)
+    ratkaisuZ: 0.2,           // m: seinän etureuna tässä z:ssa = arviointihetki (nalle seisoo z = 0)
+    taukoAlku: 1.3,           // s: tauko seinien välillä kierroksen alussa
+    taukoLoppu: 0.7,          // s: sama lopussa
+    ensimmainenTauko: 0.8,    // s: tauko ennen ensimmäistä seinää
+    uppoaZ: -1.0,             // m: tästä eteenpäin seinä uppoaa lattiaan (kameran edestä pois)
+    uppoamisMatka: 1.2,       // m: kuinka pitkällä matkalla seinä painuu kokonaan piiloon
+    tarinaAmpl: 0.03,         // m: seinän jyrinä (tärinän voimakkuus perillä)
+    // --- Arviointi ---
+    toleranssi: { helppo: 1.3, normaali: 1.0, vaikea: 0.8 },  // kulmatoleranssin kerroin asetuksen mukaan
+    vaikeusKiristys: 0.2,     // 0–1: kuinka paljon toleranssi kapenee kierroksen aikana (0.2 = max -20 %)
+    kasiPieninPituus: 0.12,   // m: lyhyempi (kuvatasossa) käsi tai jalka ei kelpaa (osoittaa kameraan)
+    jalkaNosto: 0.2,          // m: flamingossa nostetun jalan pitää olla näin paljon toista ylempänä
+    tayttoAika: 0.45,         // s: kuinka kauan täsmäämistä tarvitaan, että mittari täyttyy
+    tyhjennysAika: 0.7,       // s: kuinka nopeasti mittari tyhjenee, kun asento ei täsmää
+    riittava: 0.4,            // 0–1: mittarin arvo, joka riittää läpipääsyyn (anteeksiantava, jos asento oli hetken oikein)
+    pisteet: 10,              // pisteet läpäisystä
+    // --- Aukon muoto (m, nallen mittasuhteisiin lisättävä "heitto", jotta nalle mahtuu selvästi) ---
+    kasiLeveys: 0.34, jalkaLeveys: 0.38, vartaloLeveys: 0.66, paaSade: 0.4,
+    paaYlos: 0.18,            // m: pään keskipiste nallen pää-luun yläpuolella
+    reunus: 0.08,             // m: aukon vaalea reunus
+    // --- Seinän ulkonäkö ---
+    seinaLeveys: 3.4, seinaKorkeus: 2.7, kuvaPxMetri: 300,   // m, m, tekstuurin tarkkuus
+    seinaSyvyys: 0.3,         // m: toisen kerroksen etäisyys (antaa paksuuden tunteen aukon läpi katsottaessa)
+    palaKorkeus: 0.34, palaLeveys: 0.68,                    // m: paikkapalojen koko
+    varit: ['#FF4057', '#2D8CFF', '#FFC83A', '#3CC46A', '#FF8A2A', '#A65CF0'],  // kirkkaat lelun värit
+    sauma: '#4B2A12', ommel: 'rgba(255,255,255,0.75)', reunusVari: '#FFF4D6',
+    kehysVari: '#C8742C', kehysPaksuus: 0.2,
+    takaVari: '#7A6A5A',      // takakerroksen sävy
+    // --- Hehku ja tehosteet ---
+    hehkuVari: '#3CFF6E', hehkuVoima: 0.55,                 // nallen vihreä hehku täsmätessä
+    rengasSade: 0.85,         // m: lattiarengas nallen alla
+    hiukkasia: 48, hiukkasKoko: 0.16,                       // konfetti
+    // --- Työntö (kun asento ei täsmää) ---
+    tyontoMax: 1.8,           // m: kuinka pitkälle seinä työntää nallea kameraa kohti
+    tyontoKallistus: 0.55,    // rad: nalle kallistuu eteen
+    palautusNopeus: 6,        // 1/s: nalle palaa paikalleen
+    // --- Tekstit ---
+    kehut: ['Hienoa!', 'Mahtavaa!', 'Upeaa!', 'Jee!'],
+    hups: 'Hups!',
+  },
+
+  // ---------- Maalivahti (games/maalivahti.js) ----------
+  maalivahti: {
+    maailma: 'kentta',              // ympäristön tyyppi (engine/environment.js)
+    kamera: { taakse: 4.1, korkeus: 2.9, alas: 18 }, // m / m / astetta: maalin yläpuolelta, verkko ei peitä nallea
+    pallo: {
+      sade: 0.16,                   // m, pallon koko (TV 3 m päästä: iso ja selkeä)
+      maara: 4,                     // montako palloa voi olla yhtä aikaa (pooli)
+      painovoima: 9.8,              // m/s², kaarevat lennot
+    },
+    // Torjunta: kuinka lähellä pallon pitää käydä
+    torjunta: {
+      kasiSade: 0.30,               // m, käden ympärillä (pallon säteen päälle)
+      jalkaSade: 0.24,              // m, jalan ympärillä
+      vartaloSade: 0.24,            // m, vartalo (nilkoista rintaan) torjuu myös
+      vartaloYla: 1.25,             // m, vartalon yläraja
+      tasoAlku: -0.8, tasoLoppu: 0.45, // m (Z), tällä matkalla torjunta lasketaan (nalle seisoo z = 0)
+      liikeUlottuma: 0.85,          // m, kyykky/hyppy torjuu pallon, joka tulee näin lähelle nallea sivusuunnassa
+      liikeIkkuna: 0.6,             // s, kyykky/hyppy saa olla alkanut näin paljon ennen palloa
+    },
+    maali: { z: 0.8, puoliLeveys: 1.55, korkeus: 1.95 }, // m, sama kuin maailman maali (environment.js kentta)
+    // Lähtö ja lento
+    lento: {
+      lahtoZ: -13,                  // m, mistä pallo potkaistaan
+      lahtoX: 2.2,                  // m, lähtöpaikan sivuttaishajonta
+      aikaAlku: 1.55, aikaLoppu: 1.0, // s, lentoaika nallen kohdalle (alussa hidas, lopussa nopeampi)
+      ennakkoAlku: 1.2, ennakkoLoppu: 0.75, // s, kuinka kauan rengas ja pallo näkyvät ennen potkua
+      vierintaKerroin: 1.15,        // matala pallo vierii hieman hitaammin
+      syvyysLoppu: 3.2,             // m, maalin takana pallo pysähtyy verkkoon
+    },
+    // Pallotyypit: paino = todennäköisyys, alkaen = sekuntia kierroksen alusta
+    tyypit: {
+      kasi:   { paino: 6, alkaen: 0,  yMin: 0.75, yMax: 1.55 }, // käsillä torjuttava
+      matala: { paino: 2, alkaen: 8,  y: 0.17 },                 // vierii maata pitkin: kyykky tai jalka
+      korkea: { paino: 2, alkaen: 14, yMin: 1.65, yMax: 1.8 },   // rimaa hipova: hyppy tai kädet ylös
+    },
+    // Kuinka kauas sivulle pallo tähdätään (maalin keskeltä)
+    tahtain: {
+      xAlku: 0.75, xLoppu: 1.3,     // m, suurin sivupoikkeama alussa / lopussa (lopussa pitää astua sivulle)
+      xMin: 0.2,                    // m, ei aivan suoraan nalleen
+    },
+    // Syöttö
+    syotto: {
+      alkuViive: 1.0,               // s, ensimmäinen pallo
+      valiAlku: 2.6, valiLoppu: 1.35, // s, pallojen väli alussa / lopussa
+      kaksiAlkaen: 0.5,             // vaikeus (0–1), josta alkaen voi tulla kaksi palloa peräkkäin
+      kaksiTod: 0.35,               // todennäköisyys parille
+      pariVali: 0.85,               // s, parin pallojen väli
+    },
+    // Oikea/vasen: osa palloista merkitään ja puhutaan ääneen
+    merkki: { vali: [6, 9], bonus: 2, keskiRaja: 0.18 }, // s / lisäpisteet oikealla kädellä / m: tätä keskemmällä keltainen
+    puheVali: 5,                    // s, "Kyykky!" / "Hyppää!" -puheen vähimmäisväli
+    pisteet: { perus: 1, liike: 2 },// liike = kyykyllä tai hypyllä torjuttu
+    vaikeusKerroin: { helppo: 0.8, normaali: 1, vaikea: 1.2 }, // kertoo pallojen tahdin ja vauhdin
+    // Tehosteet
+    tehoste: {
+      ilmaantuminen: 0.3,           // s, pallo pomppaa näkyviin lähtöpaikalle
+      rengasKoko: 1.9,              // renkaan koko pallon sädettä kohti (kun pallo on perillä)
+      rengasAlku: 2.2,              // rengas on aluksi näin monta kertaa isompi ja kutistuu
+      rengasZ: -0.5,                // m, renkaan paikka nallen edessä (nalle ei peitä sitä)
+      nuoliKorkeus: 0.32,           // m, nuolen etäisyys renkaasta (matala ↓ / korkea ↑)
+      torjuntaVauhti: 5,            // m/s, torjuttu pallo kimpoaa takaisin
+      torjuntaNousu: 3.2,           // m/s ylöspäin
+      haivytys: 1.1,                // s, torjuttu pallo häviää
+      tahtiMaara: 16, tahtiNopeus: 3.5, tahtiKoko: 0.05, tahtiElo: 0.6,
+      polyMaara: 8,                 // pölypilvi potkussa
+    },
+    varit: {
+      pallo: 0xFFFFFF, laikku: 0x3A2156, varjo: 0x000000,
+      tahti: 0xFFC93C, verkko: 0xF4F8FF, poly: 0xD8C9A8,
+    },
   },
 };

@@ -19,7 +19,7 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Lilita+One&display=swap" rel="stylesheet">
 <style>
   :root {
     --yo: #1D1147; --yo-vaalea: #3B2596; --aariviiva: #3A2156;
@@ -73,6 +73,7 @@
   #kaanna { display: none; z-index: 10; }
   @media (orientation: portrait) and (pointer: coarse) { #kaanna { display: flex; } }
 </style>
+<link rel="stylesheet" href="engine/ui.css">
 </head>
 <body>
 <video id="cam" playsinline muted autoplay></video>
@@ -96,6 +97,7 @@
     <li>Koko keho näkyviin päästä varpaisiin.</li>
   </ul>
   <button id="btnSim" class="linkki">Kokeile ilman kameraa</button>
+  <button id="btnAsetukset" class="linkki asetus" aria-label="Asetukset">⚙ Asetukset</button>
   <p id="versio"></p>
 </div>
 

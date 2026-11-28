@@ -23,8 +23,8 @@ export default class Hedelma {
 }
 ```
 
-Pelin säätöarvot: kirjoita moduulin alkuun `export const ASETUKSET = { ... }` kommentoituna (suomeksi). Ne siirretään
-myöhemmin `config.js`:ään, älä muokkaa `config.js`:ää itse. Ei muita "taikalukuja" koodiin.
+Pelin säätöarvot ovat `config.js`:ssä pelin omalla avaimella (esim. `CONFIG.hedelma`), kommentoituina suomeksi.
+Peli lukee ne riviltä `export const ASETUKSET = CONFIG.<id>;`. Ei muita "taikalukuja" koodiin.
 
 ## ctx (pelin käytössä)
 

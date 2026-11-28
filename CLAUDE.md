@@ -33,7 +33,7 @@ Pieniä erillisiä tiedostoja, jotta yhden asian muuttaminen koskee vain yhtä t
 - `tyokalut/`: Blender-skripti, jolla hahmo tehdään (Blender 5.3 asennettu, ajetaan taustalla `blender.exe -b --factory-startup --python ...`). Ei osa peliä.
 - `tyyli/`: tyyliesittely (logo, värit, käyttöliittymä, tehosteet), ei osa peliä. Käytetään mallina vaiheessa 2.
 
-**Tilanne 28.11.2026:** Vaihe 1b (3D-testikenttä) on toteutettu. Ensimmäinen iPhone-testi antoi piirto 21 / tunnistus 21 fps, koska tunnistus pysäytti piirron. Versiossa 0.2.1 tunnistus on omassa säikeessään (`engine/poseworker.js`), ja kyykky ja hyppy on korostettu. Seuraavaksi Sami testaa iPhonella. Sen jälkeen pidetään testisessio lapsen kanssa ja säädetään config.js:n arvot.
+**Tilanne 28.11.2026 (iltapäivä):** Vaihe 2 versiossa 0.3.0. Kaikki neljä minipeliä (Juoksija, Hedelmäsamurai, Seinä tulee, Maalivahti) toimivat simulaattorissa koko kierroksen läpi. Pelien, äänten, valikoiden ja maailman säätöarvot ovat config.js:ssä (CONFIG.juoksija, .hedelma, .seina, .maalivahti, .ymparisto, .aanet, .kayttoliittyma). Seuraavaksi Sami testaa iPhonella (erityisesti Seinä tulee -asennot, joita ei voi testata simulaattorissa). Testaa headless-selaimella vain yksi selain kerrallaan: viisi rinnakkaista jumitti koneen.
 - `engine/scene3d.js` on 3D-näkymä, `engine/avatar.js` on 3D-hahmo, ja `main.js` piirtää 3D:n päälle ohjeet, mittarit ja tehosteet 2D-kerroksena.
 - three.js 0.170.0 ladataan import mapilla (index.html).
 - Testaus tällä koneella: `python -m http.server`, sitten headless Edge (`msedge --headless=new --remote-debugging-port`) ja `?sim=1`.

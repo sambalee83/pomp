@@ -27,7 +27,8 @@ export class Scene3D {
 
     // Valot: taivaan ja maan sävy, päävalo kameran puolelta (valaisee hahmon selän) ja reunavalo edestä
     const LV = W.valot;
-    scene.add(new THREE.HemisphereLight(LV.taivasVari, LV.maaVari, LV.taivas));
+    const hemi = this.hemi = new THREE.HemisphereLight(LV.taivasVari, LV.maaVari, LV.taivas);
+    scene.add(hemi);
     const key = this.key = new THREE.DirectionalLight(LV.paaVari, LV.paa);
     key.position.set(1.6, 4.5, 3.5);
     key.castShadow = L.varjot;
@@ -39,6 +40,7 @@ export class Scene3D {
     const rim = new THREE.DirectionalLight(LV.reunaVari, LV.reuna);
     rim.position.set(-1.5, 3, -4);
     scene.add(rim);
+    this.rim = rim;
 
     this.buildPath();
   }
@@ -86,6 +88,38 @@ export class Scene3D {
     if (this.scene.background && this.scene.background.dispose) this.scene.background.dispose();
     this.scene.background = taivas(top, bottom);
     this.scene.fog.color.set(bottom);
+  }
+
+  // Sumun etäisyydet (m). Ilman argumentteja config-oletukset.
+  setFog(near, far) {
+    const W = this.cfg.maailma;
+    this.scene.fog.near = near ?? W.sumuAlku;
+    this.scene.fog.far = far ?? W.sumuLoppu;
+  }
+
+  // Valot: { taivas, maa (värit), ymparisto (taivasvalon voimakkuus), aurinko (voimakkuus), aurinkoVari, reuna (voimakkuus), reunaVari }.
+  // Puuttuvat kentät jäävät ennalleen. Kutsu resetLighting() palauttaa config-oletukset.
+  setLighting(o = {}) {
+    if (o.taivas !== undefined) this.hemi.color.set(o.taivas);
+    if (o.maa !== undefined) this.hemi.groundColor.set(o.maa);
+    if (o.ymparisto !== undefined) this.hemi.intensity = o.ymparisto;
+    if (o.aurinko !== undefined) this.key.intensity = o.aurinko;
+    if (o.aurinkoVari !== undefined) this.key.color.set(o.aurinkoVari);
+    if (o.reuna !== undefined) this.rim.intensity = o.reuna;
+    if (o.reunaVari !== undefined) this.rim.color.set(o.reunaVari);
+  }
+
+  resetLighting() {
+    const LV = this.cfg.maailma.valot;
+    this.setLighting({ taivas: LV.taivasVari, maa: LV.maaVari, ymparisto: LV.taivas, aurinko: LV.paa,
+      aurinkoVari: LV.paaVari, reuna: LV.reuna, reunaVari: LV.reunaVari });
+  }
+
+  // Taivas, sumu ja valot takaisin config-oletuksiin
+  resetSky() {
+    const W = this.cfg.maailma;
+    this.setSky(W.taivas, W.horisontti);
+    this.setFog();
   }
 
   resize(w, h) {
