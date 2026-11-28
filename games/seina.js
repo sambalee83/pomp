@@ -54,7 +54,10 @@ export function tayttaa(pose, n, tolK = 1, A = ASETUKSET) {
     if (e.k === 'kyykky') { if (!n.kyykky) return false; }
     else if (e.k === 'nosta') {
       const toinen = e.p === 'O' ? 'V' : 'O';
-      if (n.jalkaY[e.p] - n.jalkaY[toinen] < A.jalkaNosto) return false;
+      // Kelpaa, jos nallen jalka on ylempänä TAI liiketunnistus näkee lapsen jalan nousseen (toimii, vaikka nilkka ei näy hyvin)
+      const nalle = n.jalkaY[e.p] - n.jalkaY[toinen] >= A.jalkaNosto;
+      const lapsi = n.nosto && n.nosto[e.p] - n.nosto[toinen] >= A.jalkaNostoS;
+      if (!nalle && !lapsi) return false;
     } else {
       const v = n[e.k][e.p];
       if (Math.hypot(v[0], v[1]) < A.kasiPieninPituus) return false;
@@ -306,7 +309,9 @@ export default class Seina {
       c.worldToLocal(B[N.r].getWorldPosition(v)); c.worldToLocal(B[N.j].getWorldPosition(w));
       n.jalka[p][0] = w.x - v.x; n.jalka[p][1] = w.y - v.y; n.jalkaY[p] = w.y;
     }
-    n.kyykky = !!this.ctx.motion.state.squat.active;
+    const st = this.ctx.motion.state;
+    n.kyykky = !!st.squat.active;
+    n.nosto = { O: st.legs.right.lift, V: st.legs.left.lift }; // lapsen oikea = nallen oikea
     return tayttaa(this.pose, n, this.tolK * (1 - ASETUKSET.vaikeusKiristys * vaikeus));
   }
 

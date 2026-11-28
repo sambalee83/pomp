@@ -24,6 +24,7 @@ export class MotionDetector {
       lane: 0,               // -1 = vasen, 0 = keski, 1 = oikea (lapsen oma vasen ja oikea)
       laneOffset: 0,         // siirtymä keskeltä, S
       run: { active: false, cadence: 0, speed: 0 },  // cadence = askelta/s, speed = 0–1
+      legs: { left: { lift: 0 }, right: { lift: 0 } }, // jalan nousu seisoma-asennosta, S (nilkka, tai polvi jos nilkka ei näy)
       hands: { left: newHand(), right: newHand() },   // x, y = kehoyksiköissä (S), px, py = videon pikseleinä
       pauseProgress: 0,      // 0–1, molemmat kädet ylhäällä
       counters: { jumps: 0, squats: 0, steps: 0 },
@@ -44,6 +45,7 @@ export class MotionDetector {
     s.present = false; s.lane = 0; s.jump.active = false; s.squat.active = false;
     s.run.active = false; s.run.cadence = 0; s.run.speed = 0;
     s.counters.jumps = 0; s.counters.squats = 0; s.counters.steps = 0;
+    s.legs.left.lift = 0; s.legs.right.lift = 0;
     this.events = [];
   }
 
@@ -176,6 +178,9 @@ export class MotionDetector {
     };
     const liftL = lift(LM.L_ANKLE, LM.L_KNEE, LM.L_HIP, cal.ankleL, cal.kneeL);
     const liftR = lift(LM.R_ANKLE, LM.R_KNEE, LM.R_HIP, cal.ankleR, cal.kneeR);
+    // Pelien käyttöön (esim. Seinä tulee: yhdellä jalalla seisominen). Jos jalkaa ei näy, viimeisin arvo hiipuu.
+    s.legs.left.lift = liftL !== null ? liftL : s.legs.left.lift * 0.8;
+    s.legs.right.lift = liftR !== null ? liftR : s.legs.right.lift * 0.8;
     // Askel lasketaan kummallekin jalalle erikseen: jalka nousee toista selvästi ylemmäs.
     // Saman jalan seuraava askel lasketaan vasta, kun se on laskeutunut takaisin (ero pieneni).
     // Tarkkaa vuorottelua ei vaadita, koska moni juoksee epäsymmetrisesti: heikomman jalan

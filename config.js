@@ -6,14 +6,14 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.4.0 (uudet grafiikat ja fontit)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.4.1 (flamingo, viive)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
     leveys: 1280,
     korkeus: 720,
     fps: 30,          // puhelimella (kevyempi, ei kuumene)
-    fpsTietokone: 60, // tietokoneella: kuvaa sekunnissa, jos kamera pystyy (muuten saadaan kameran maksimi). Vähentää viivettä.
+    fpsTietokone: 30, // tietokoneella: kuvaa sekunnissa. 60 kokeiltiin (0.3.2), viive tuntui kasvavan, joten takaisin 30.
   },
 
   malli: {
@@ -30,7 +30,7 @@ export const CONFIG = {
     },
     kiihdytys: 'GPU', // 'GPU' tai 'CPU'. Jos GPU ei käynnisty, peli vaihtaa itse CPU:hun.
     maxFps: 30,       // puhelimella: kuinka monta kertaa sekunnissa asento tunnistetaan (pienempi = kevyempi)
-    maxFpsTietokone: 60, // tietokoneella: sama (rajoittuu kameran kuvanopeuteen)
+    maxFpsTietokone: 30, // tietokoneella: sama. 60 kokeiltiin, tunnistus kilpaili piirron kanssa.
     luottamus: 0.5,   // 0–1, kuinka varma mallin pitää olla että kuvassa on ihminen
   },
 
@@ -491,7 +491,8 @@ export const CONFIG = {
     toleranssi: { helppo: 1.3, normaali: 1.0, vaikea: 0.8 },  // kulmatoleranssin kerroin asetuksen mukaan
     vaikeusKiristys: 0.2,     // 0–1: kuinka paljon toleranssi kapenee kierroksen aikana (0.2 = max -20 %)
     kasiPieninPituus: 0.12,   // m: lyhyempi (kuvatasossa) käsi tai jalka ei kelpaa (osoittaa kameraan)
-    jalkaNosto: 0.2,          // m: flamingossa nostetun jalan pitää olla näin paljon toista ylempänä
+    jalkaNosto: 0.2,          // m: flamingossa nallen nostetun jalan pitää olla näin paljon toista ylempänä...
+    jalkaNostoS: 0.45,        // ...tai lapsen nostetun jalan näin paljon toista ylempänä (S = hartialeveys, 0,45 S ≈ 12 cm). Pienennä, jos ei tunnistu.
     tayttoAika: 0.45,         // s: kuinka kauan täsmäämistä tarvitaan, että mittari täyttyy
     tyhjennysAika: 0.7,       // s: kuinka nopeasti mittari tyhjenee, kun asento ei täsmää
     riittava: 0.4,            // 0–1: mittarin arvo, joka riittää läpipääsyyn (anteeksiantava, jos asento oli hetken oikein)

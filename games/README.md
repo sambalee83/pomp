@@ -34,7 +34,7 @@ Peli lukee ne riviltä `export const ASETUKSET = CONFIG.<id>;`. Ei muita "taikal
 | `ctx.scene` | THREE.Group, johon pelin objektit lisätään (peilautuu Seinä tulee -näkymässä) |
 | `ctx.world` | `Scene3D`: `camera`, `project(vec3, w, h)`, `setCamera({taakse, korkeus, alas, kuvakulma, tila})`, `path` (testipolku, piilota tarvittaessa: `world.path.visible = false`), `setSky(ylä, horisontti)` |
 | `ctx.avatar` | nalle: `root` (Group, `position.x` = sivuttaispaikka), `hand('left'\|'right')` → Vector3 maailmassa, `foot('left'\|'right')`, `headTop`, `feet`, `x`, `korkeus` |
-| `ctx.motion.state` | `present, lane (-1/0/1), laneOffset, hipOffset, jump.active, squat.active, run.{active,speed 0–1}, hands.{left,right}.{visible,x,y,speed,slashing,raised}` (x,y = kehoyksiköt S, y alaspäin) |
+| `ctx.motion.state` | `present, lane (-1/0/1), laneOffset, hipOffset, jump.active, squat.active, run.{active,speed 0–1}, legs.{left,right}.lift (S, jalan nousu), hands.{left,right}.{visible,x,y,speed,slashing,raised}` (x,y = kehoyksiköt S, y alaspäin) |
 | `ctx.round` | `osuma(pisteet, {paikka, puoli})`, `huti()`, `virhe({paikka})`, `vaikeus` (0→1 kierroksen aikana), `aika`, `kesto` |
 | `ctx.audio` | `soita(nimi)`, `puhu(teksti)` |
 | `ctx.ui` | `popup(teksti, x, y, savy)` (ruudun pikselit), muuten kierroksen runko hoitaa |
