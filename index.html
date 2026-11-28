@@ -64,6 +64,16 @@
   #tyokalut button { font-size: 0.85rem; font-weight: 500; padding: 0.45em 0.9em; border-radius: 999px;
     color: var(--kerma); background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(6px); }
   #tyokalut button[aria-pressed="true"] { background: var(--minttu); color: var(--aariviiva); }
+  /* Painallus näkyy: nappi painuu ja vaihtaa väriä (hiiri ja kosketus) */
+  button { transition: transform 0.08s, background-color 0.15s, filter 0.15s; }
+  button:active, button.painettu { transform: scale(0.93); filter: brightness(1.2); }
+  #tyokalut button:active, #tyokalut button.painettu, .kulma:active, .kulma.painettu { background: var(--minttu); color: var(--aariviiva); }
+  /* Kulmapainikkeet: Ohita (kalibrointi) ja Tauko (kierros) */
+  .kulma { position: fixed; z-index: 6; font-family: inherit; font-weight: 600; color: var(--kerma);
+    background: rgba(29, 17, 71, 0.55); backdrop-filter: blur(6px); border-radius: 999px; }
+  .kulma[hidden] { display: none; }
+  #btnOhita { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); font-size: 1.15rem; padding: 0.6em 1.3em; }
+  #btnTauko { right: max(14px, env(safe-area-inset-right)); bottom: max(14px, env(safe-area-inset-bottom)); font-size: 1.6rem; width: 2.6em; height: 2.6em; padding: 0; }
 
   #simohje { position: fixed; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 0.8rem; opacity: 0.7; pointer-events: none; padding: 0 1rem; }
   #simohje[hidden] { display: none; }
@@ -85,7 +95,10 @@
   <button id="btnKalibroi">Kalibroi uudelleen</button>
   <button id="btnKamera">Vaihda kamera</button>
   <button id="btnKiihdytys">GPU</button>
+  <button id="btnValikonAsetukset" hidden>⚙ Asetukset</button>
 </div>
+<button id="btnOhita" class="kulma" hidden>Ohita ▶</button>
+<button id="btnTauko" class="kulma" hidden aria-label="Tauko">⏸</button>
 <div id="simohje" hidden></div>
 
 <div id="alku" class="overlay">

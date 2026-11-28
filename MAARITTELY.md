@@ -21,7 +21,7 @@ Selaimessa toimiva liikuntapeli 6–8-vuotiaalle, jossa lapsi ohjaa peliä koko 
 | Lapsi näkyy hahmona takaapäin (olan yli), joka matkii liikkeitä | Esteet tulevat kohti, joten kamera on lapsen oma näkökulma: astuminen oikealle siirtää hahmoa oikealle. Takaapäin myös peilausongelma katoaa ja "oikea" on aidosti oikealla. Kameran kuvaa ei näytetä pelin aikana. |
 | Yksi tunnistusmalli (MediaPipe Pose Landmarker) | Antaa samasta laskennasta sekä kädet että jalat. Erillinen käsimalli tuplaisi puhelimen kuorman. |
 | Juoksun tunnistus + valittava automaattinen eteneminen | Juoksu on vaikein tunnistaa luotettavasti. Automaattitila takaa, että Juoksija on pelattava. |
-| Valikot käytetään eleillä | Puhelin on 3 m päässä, näyttöä ei voi koskettaa. |
+| Valikot käytetään eleillä, ja kaikki toimii myös napeilla | Puhelin on 3 m päässä, joten lapsi käyttää eleitä. Aikuinen voi ohjata kaikkea myös kosketuksella tai hiirellä (myös kalibroinnin ohitus ja tauko), esim. testatessa tai laittaessaan pelin päälle tietokoneella. Painettu nappi vaihtaa väriä. |
 | Elämät + jatkaminen siitä mihin jäätiin | Elämät tuovat jännitystä, mutta lapsen ei koskaan tarvitse aloittaa alusta. Kun elämät loppuvat, voi jatkaa samasta kohdasta. Ks. "Elämät ja jatkaminen". |
 | three.js (3D) kaikissa peleissä + vapaat CC0-grafiikat, äänet koodilla | Esteet ja kohteet tulevat syvyydestä kohti katsojaa, mikä vaatii aidon perspektiivin. Näytönohjain hoitaa piirron, joten prosessori jää tunnistukselle. |
 | Käyttöliittymä suomeksi, kuvakkeet ja numerot tekstin sijaan | Lapsi ei välttämättä lue sujuvasti. |
@@ -107,7 +107,7 @@ Testikentässä säädetyt arvot: hahmo 1,2 m korkea, kamera 3,2 m hahmon takana
 - Kerättävät sijoitetaan sivuille ja hahmon korkeudelle, ei suoraan pään yläpuolelle.
 - Reunavalo hahmon ympärillä, jotta se erottuu taustasta.
 
-**Poikkeus: Seinä tulee.** Siinä lapsen pitää verrata omaa asentoaan aukkoon, joten kamera kääntyy hahmon eteen ja hahmo näytetään peilikuvana (kuten lapsi näkisi itsensä peilistä). Peli kertoo näkymänvaihdon selvästi.
+**Seinä tulee** kuvataan myös hahmon takaa (päätetty 28.11.2026, aiempi edestä kuvattu peilinäkymä poistettu): seinä tulee pakopisteestä kohti hahmoa. Jotta aukon muoto näkyy, hahmo muuttuu puoliläpinäkyväksi seinän lähestyessä, ja aukolla on vaalea reunus.
 
 **Hedelmäsamurai** on 3D kuten muutkin: hahmo takaapäin, hedelmät lentävät kaarina 3D-tilassa hahmon edessä ja osa tulee syvyydestä kohti. Kameran tarkka paikka säädetään vaiheessa 3.
 
@@ -162,7 +162,7 @@ Hahmo juoksee kolmikaistaista polkua eteenpäin, kuvattuna takaapäin.
 
 | Ominaisuus | Kuvaus |
 | --- | --- |
-| Aloitus | Iso "Aloita"-painike puhelimen näytöllä (kameralupa vaatii kosketuksen), sen jälkeen kaikki eleillä. |
+| Aloitus | Iso "Aloita"-painike puhelimen näytöllä (kameralupa vaatii kosketuksen), sen jälkeen eleillä tai napeilla. Kalibroinnin voi ohittaa Ohita-napilla. |
 | Kalibrointi | "Seiso merkin kohdalla" -näkymä. Ilmoittaa, jos lapsi on liian lähellä tai sivussa. |
 | Elevalikko | Isot kuvakepainikkeet, valinta pitämällä kättä päällä 1,5 s. |
 | Tauko | Molemmat kädet ylös 2 s, tai pelaaja poistuu kuvasta. |
@@ -174,7 +174,7 @@ Hahmo juoksee kolmikaistaista polkua eteenpäin, kuvattuna takaapäin.
 | Liikuntayhteenveto | Kierroksen lopussa: hyppyjä, askelia, kyykkyjä, liikeaika. |
 | Ennätykset | Paras tulos per minipeli tallentuu puhelimen selaimeen. |
 | Äänet | Osuma, viipalointi, keruu, combo, uusi ennätys. Web Audiolla koodissa. |
-| Vanhempien asetukset | Kierroksen pituus, vaikeus, juoksu vs. automaattinen, äänet, kamera, debug-näkymä. Avataan kosketuksella, ei eleillä. |
+| Vanhempien asetukset | Kierroksen pituus, vaikeus, juoksu vs. automaattinen, äänet, kamera, debug-näkymä. Avataan kosketuksella tai hiirellä aloitusruudusta tai valikosta, ei eleillä. |
 
 ## Visuaalinen ilme
 
@@ -245,6 +245,8 @@ Vaihe 1b on toteutettu, ja 2D-testikenttä on korvattu kokonaan. Ensimmäinen iP
 - 28.11.2026 päätetty: Samsungilla ei pelata, ja Nappinalle on ainoa hahmo (koira poistettu).
 - Versio 0.2.1 iPhonella: piirto 60, tunnistus 30. Tehotavoite täyttyy.
 - Versio 0.2.2: kyykyssä kumarrus. Juoksun tunnistus korjattu: vanha vaati tarkkaa vuorottelua ja pysähtyi epäsymmetrisessä tai matalassa juoksussa (simulaattoritestissä 38–100 % ajasta pysähdyksissä), uusi juoksee niissä tasaisesti.
+- Versio 0.3.0: vaihe 2, kaikki neljä minipeliä pelattavissa valikosta (Maalivahti uusi). Säätöarvot config.js:ssä.
+- Versio 0.3.1: kaikki toimii myös napeilla (Ohita kalibrointi, tauko-nappi, tauon Jatka/Valikko, asetukset valikosta), painettu nappi vaihtaa väriä. Seinä tulee kuvataan takaa ja nalle on puoliläpinäkyvä seinän tullessa.
 
 Minipelien rajapinta: pelit lukevat `motion.state` (hyppy, kyykky, kaista, juoksun vauhti, kädet kehoyksiköissä) ja `motion.takeEvents()` (jump, land, squat, squatEnd, lane, step, pauseGesture, lost, found). Raakapisteisiin ei kosketa.
 

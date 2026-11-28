@@ -69,4 +69,27 @@ export class Calibrator {
     }
     return this.status;
   }
+
+  // "Ohita": kalibrointitulos heti. Mitat otetaan nykyisestä asennosta, jos hartiat ja lantio näkyvät,
+  // muuten käytetään config.js:n oletusmittoja. Puuttuvat jalat arvioidaan oletussuhteista.
+  ohita(pose, vw, vh) {
+    const O = this.cfg.kalibrointi.oletus, vis = this.cfg.pehmennys.nakyvyysRaja;
+    const P = pose && pose.pts, ok = (i) => P && P[i].v >= vis;
+    if (pose) { vw = pose.vw; vh = pose.vh; }
+    let r;
+    if (ok(LM.L_SHOULDER) && ok(LM.R_SHOULDER) && ok(LM.L_HIP) && ok(LM.R_HIP)) {
+      const sh = mid(P[LM.L_SHOULDER], P[LM.R_SHOULDER]), hip = mid(P[LM.L_HIP], P[LM.R_HIP]);
+      const S = dist(P[LM.L_SHOULDER], P[LM.R_SHOULDER]), k = S / (O.S * vh); // suhde oletuskokoon
+      const ala = (i, j, oletus) => (ok(i) ? P[i].y - P[j].y : oletus * vh * k);
+      r = { S, T: dist(sh, hip), hipY: hip.y, centerX: hip.x, bodyH: O.bodyH * vh * k,
+        kneeL: ala(LM.L_KNEE, LM.L_HIP, O.polvi), kneeR: ala(LM.R_KNEE, LM.R_HIP, O.polvi),
+        ankleL: ala(LM.L_ANKLE, LM.L_HIP, O.nilkka), ankleR: ala(LM.R_ANKLE, LM.R_HIP, O.nilkka) };
+    } else {
+      r = { S: O.S * vh, T: O.T * vh, hipY: O.hipY * vh, centerX: vw / 2, bodyH: O.bodyH * vh,
+        kneeL: O.polvi * vh, kneeR: O.polvi * vh, ankleL: O.nilkka * vh, ankleR: O.nilkka * vh };
+    }
+    this.result = { ...r, vw, vh };
+    this.status = 'done'; this.progress = 1;
+    return this.result;
+  }
 }

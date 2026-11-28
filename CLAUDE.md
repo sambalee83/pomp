@@ -13,10 +13,10 @@ Laitteet: iPhone 17 (pääasiallinen) ja läppäri. Samsungilla ei pelata, joten
 Näitä ei muuteta kysymättä. Perustelut löytyvät MAARITTELY.md:stä.
 
 - **Peli on 3D (three.js).** 2D-ratkaisuja ei käytetä eikä ehdoteta. Vapaat CC0-grafiikat, äänet koodilla (Web Audio).
-- **Kamera hahmon takana olan yli**: esteet tulevat pakopisteestä kohti katsojaa. Lapsen oikea on ruudulla oikealla, joten peilausta ei tarvita. Poikkeus on *Seinä tulee*: siinä kamera kääntyy hahmon eteen. Katso osio "Kamera ja näkyvyys".
+- **Kamera hahmon takana olan yli**: esteet tulevat pakopisteestä kohti katsojaa. Lapsen oikea on ruudulla oikealla, joten peilausta ei tarvita. Myös *Seinä tulee* kuvataan takaa (hahmo puoliläpinäkyvä seinän tullessa). Katso osio "Kamera ja näkyvyys".
 - **Kameran kuvaa ei näytetä pelin aikana**, vain Mittarit-näkymässä.
 - **Yksi tunnistusmalli**: MediaPipe Pose Landmarker, kiinnitetty tarkkaan versioon.
-- **Valikot käytetään eleillä**. Vain aloitus ja vanhempien asetukset avataan kosketuksella.
+- **Valikot käytetään eleillä, ja kaikki toimii myös napeilla** (kosketus ja hiiri): kalibroinnin ohitus, tauko, valikot, asetukset. Painettu nappi vaihtaa väriä.
 - **Ajastetut kierrokset ja elämät.** Kun elämät loppuvat, voi valita Jatka, jolloin peli jatkuu samasta kohdasta, ja pisteet säilyvät. Katso osio "Elämät ja jatkaminen".
 - **Käyttöliittymä suomeksi**, kuvakkeita ja numeroita tekstin sijaan.
 - **Staattinen sivu GitHub Pagesissa**: ei palvelinta, tietokantaa eikä kirjautumista.

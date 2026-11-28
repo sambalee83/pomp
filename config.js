@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.3.0 (vaihe 2: neljä minipeliä)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.3.1 (napit, Seinä takaa)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -87,6 +87,16 @@ export const CONFIG = {
     minKoko: 0.30,     // lapsen korkeus (nenä–nilkat) vähintään 30 % kuvan korkeudesta, muuten "tule lähemmäs"
     maxKoko: 0.72,     // ...ja enintään 72 %, muuten "astu kauemmas" (hypylle ja käsille jää tilaa)
     keskiAlue: 0.15,   // kuinka kaukana kuvan keskeltä saa seistä (osuus kuvan leveydestä)
+    // "Ohita"-painike: jos lasta ei näy kuvassa, käytetään näitä oletusmittoja (osuuksina kuvan korkeudesta,
+    // tavallinen 6–8-vuotias 2–3 m päässä). Lantion perustaso ja mittakaava tarkentuvat itsestään pelin aikana.
+    oletus: {
+      S: 0.12,        // hartialeveys
+      T: 0.15,        // hartioista lantioon
+      hipY: 0.45,     // lantion korkeus kuvan yläreunasta
+      bodyH: 0.48,    // nenästä nilkkoihin
+      polvi: 0.13,    // polvi lantion alapuolella
+      nilkka: 0.26,   // nilkka lantion alapuolella
+    },
   },
 
   // Lantion perustason hidas seuranta: korjaa sen, että lapsi siirtyy vähitellen lähemmäs tai kauemmas.
@@ -177,7 +187,7 @@ export const CONFIG = {
     alas: 15,           // astetta alaspäin
     kuvakulma: 50,      // pystysuuntainen kuvakulma, astetta
     seuraaSivulle: 0.5, // 0–1, kuinka paljon kamera seuraa hahmon sivuttaisliikettä
-    edesta: { taakse: 3.4, korkeus: 1.5, alas: 6 }, // Seinä tulee: kamera nallen edessä (kuva peilattu)
+    edesta: { taakse: 3.4, korkeus: 1.5, alas: 6 }, // kamera nallen edessä, kuva peilattu (ei tällä hetkellä käytössä)
   },
 
   // Testikentän maailma
@@ -220,6 +230,7 @@ export const CONFIG = {
   // ---------- Valikot, HUD ja ponnahdukset (engine/ui.js) ----------
   kayttoliittyma: {
     osumaAla: 14,          // px, kuinka paljon painikkeen aluetta laajennetaan käden osumatestissä
+    painallusNakyy: 300,   // ms, kuinka kauan painettu nappi näkyy painettuna (värinvaihto)
     mittaVali: 0.4,        // s, väli jolla painikkeiden paikat mitataan uudelleen (animaatioiden jälkeen)
     vihjeViive: 0.6,       // s, vihje piilotetaan, jos sitä ei päivitetä tämän ajan sisällä
     popupMaara: 8,         // popup-tekstien kierrätysmäärä
@@ -449,14 +460,17 @@ export const CONFIG = {
   // ---------- Seinä tulee (games/seina.js) ----------
   seina: {
     // --- Seinän liike ja tempo ---
-    alkuEtaisyys: 8,          // m: mistä seinä lähtee nallen takaa (z)
+    kamera: { taakse: 3.6, korkeus: 1.9, alas: 9 }, // m / m / astetta: nallen takana, hieman matalammalla, jotta koko aukko näkyy
+    nalleNakyvyys: 0.4,       // 0–1: nallen peittävyys seinän tullessa (pieni = aukko näkyy nallen läpi paremmin)
+    nakyvyysNopeus: 5,        // 1/s: kuinka nopeasti nalle haalistuu ja palaa
+    alkuEtaisyys: 8,          // m: kuinka kaukaa nallen edestä seinä lähtee
     tulonAikaAlku: 6.0,       // s: kuinka kauan seinä tulee perille kierroksen alussa (hidas)
     tulonAikaLoppu: 3.2,      // s: sama kierroksen lopussa (round.vaikeus = 1)
     ratkaisuZ: 0.2,           // m: seinän etureuna tässä z:ssa = arviointihetki (nalle seisoo z = 0)
     taukoAlku: 1.3,           // s: tauko seinien välillä kierroksen alussa
     taukoLoppu: 0.7,          // s: sama lopussa
     ensimmainenTauko: 0.8,    // s: tauko ennen ensimmäistä seinää
-    uppoaZ: -1.0,             // m: tästä eteenpäin seinä uppoaa lattiaan (kameran edestä pois)
+    uppoaZ: -1.0,             // m: seinä uppoaa lattiaan, kun se on mennyt näin pitkälle nallen ohi (ennen kameraa)
     uppoamisMatka: 1.2,       // m: kuinka pitkällä matkalla seinä painuu kokonaan piiloon
     tarinaAmpl: 0.03,         // m: seinän jyrinä (tärinän voimakkuus perillä)
     // --- Arviointi ---
@@ -485,8 +499,8 @@ export const CONFIG = {
     rengasSade: 0.85,         // m: lattiarengas nallen alla
     hiukkasia: 48, hiukkasKoko: 0.16,                       // konfetti
     // --- Työntö (kun asento ei täsmää) ---
-    tyontoMax: 1.8,           // m: kuinka pitkälle seinä työntää nallea kameraa kohti
-    tyontoKallistus: 0.55,    // rad: nalle kallistuu eteen
+    tyontoMax: 1.8,           // m: kuinka pitkälle seinä työntää nallea taaksepäin kameraa kohti
+    tyontoKallistus: 0.55,    // rad: nalle kallistuu selälleen
     palautusNopeus: 6,        // 1/s: nalle palaa paikalleen
     // --- Tekstit ---
     kehut: ['Hienoa!', 'Mahtavaa!', 'Upeaa!', 'Jee!'],

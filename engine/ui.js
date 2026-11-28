@@ -194,9 +194,14 @@ export class UI {
     this.rekisteroi(b[1], () => { this.hudEl.classList.remove('himmea'); onLopeta(); });
   }
 
-  tauko(paalla) {
-    if (paalla) this.nayta('tauko', '<div class="taulu"><div class="iso-kuva">✋✋</div><div class="otsikko">Tauko</div><p class="alaotsikko">Nosta kädet ylös jatkaaksesi</p></div>');
-    else this.piilotaRuutu();
+  // Tauko: jatko eleellä (kädet ylös) tai painikkeesta, myös hiirellä ja kosketuksella
+  tauko(paalla, onJatka, onValikko) {
+    if (!paalla) { this.piilotaRuutu(); return; }
+    this.nayta('tauko', '<div class="taulu"><div class="iso-kuva">✋✋</div><div class="otsikko">Tauko</div><p class="alaotsikko">Nosta kädet ylös jatkaaksesi</p>' +
+      '<div class="napit">' + puu('jatka', nappiSis('▶', 'Jatka'), 'iso') + puu('valikko', nappiSis('⌂', 'Valikko'), 'iso toinen') + '</div></div>');
+    const b = this.ruutu.querySelectorAll('.puu');
+    if (onJatka) this.rekisteroi(b[0], onJatka);
+    if (onValikko) this.rekisteroi(b[1], onValikko);
   }
 
   yhteenveto(t, onUudelleen, onValikko) {
@@ -228,8 +233,8 @@ export class UI {
     this.ruutu.appendChild(k); setTimeout(() => k.remove(), ASETUKSET.konfettiKesto * 1.6);
   }
 
-  // Vanhempien asetukset (vain kosketus), tallentuu heti
-  asetukset() {
+  // Vanhempien asetukset (kosketus tai hiiri), tallentuu heti. onSulje: kutsutaan Valmis-painikkeesta.
+  asetukset(onSulje) {
     const a = this.storage.asetukset();
     const ryhma = (avain, otsikko, arvot, nayt) => '<div class="rivi"><span class="rl">' + otsikko + '</span><div class="valinnat" data-avain="' + avain + '">' +
       arvot.map((v) => '<button data-v="' + v + '"' + (a[avain] === v ? ' class="on"' : '') + '>' + nayt(v) + '</button>').join('') + '</div></div>';
@@ -242,7 +247,7 @@ export class UI {
       '<div class="napit"><button class="puu iso" data-id="sulje"><span class="sisalto">' + nappiSis('✓', 'Valmis') + '</span></button></div></div>');
     r.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
-      if (b.dataset.id === 'sulje') { this.piilotaRuutu(); return; }
+      if (b.dataset.id === 'sulje') { this.piilotaRuutu(); if (onSulje) onSulje(); return; }
       const g = b.parentElement; if (!g.dataset.avain) return;
       const v = b.dataset.v;
       this.storage.tallennaAsetukset({ [g.dataset.avain]: g.dataset.avain === 'kierroksenPituus' ? Number(v) : v === 'true' ? true : v === 'false' ? false : v });

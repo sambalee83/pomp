@@ -1,8 +1,9 @@
 // Seinä tulee: värikäs paikkauskangasseinä lähestyy nallea, ja siinä on aukko, jonka muotoinen asento pitää tehdä.
-// Kamera on nallen edessä (peilikuva), seinä tulee nallen takaa kohti kameraa. Aukko näkyy ja kasvaa ennen osumaa.
-// Asento tunnistetaan nallen luiden suunnista (nalle jo peilaa lapsen), joten raja-arvot ovat kulmia, ei pikseleitä.
-// Kaikki laskenta tehdään "sisällön" omassa koordinaatistossa (x = nallen oikea, y = ylös, z = taaksepäin), jolloin
-// peilaus ei haittaa: seinä, aukko ja nalle ovat samassa peilatussa ryhmässä.
+// Kamera on nallen takana kuten muissakin peleissä: seinä tulee edestä (pakopisteestä) kohti nallea ja kameraa.
+// Nalle muuttuu puoliläpinäkyväksi seinän lähestyessä, jotta aukon muoto näkyy nallen läpi.
+// Asento tunnistetaan nallen luiden suunnista, joten raja-arvot ovat kulmia, ei pikseleitä.
+// Seinä ja konfetti ovat ryhmässä "kaanto" (z peilattu): koodin z kasvaa nallesta poispäin, maailmassa se on -Z eli edessä.
+// x = nallen oikea = ruudun oikea.
 
 import { CONFIG } from '../config.js';
 
@@ -67,7 +68,7 @@ export default class Seina {
   static id = 'seina';
   static nimi = 'Seinä tulee';
   static kuvake = '🧱';
-  static kamera = 'edesta';
+  static kamera = 'takaa';
 
   constructor(ctx) {
     this.ctx = ctx;
@@ -84,6 +85,9 @@ export default class Seina {
     this.tulos = null; this.nopeus = 0;
     this.kn = { z: 0, rot: 0, rotZ: 0, y: 0, t: 0, aktiivinen: false };
     this.world = null; this.piilotettuPolku = false; this.kuollut = false;
+    this.kaanto = new THREE.Group(); this.kaanto.scale.z = -1; scene.add(this.kaanto); // seinä nallen eteen
+    this.nakyvyys = 1;
+    ctx.world.setCamera({ ...A.kamera });
 
     this.mitat();
     this.rakennaSeina();
@@ -154,7 +158,7 @@ export default class Seina {
     this.seina = new THREE.Group();
     this.seina.add(etu, taka, kv, ko, ky);
     this.seina.visible = false;
-    this.scene.add(this.seina);
+    this.kaanto.add(this.seina);
   }
 
   rakennaHehku() {
@@ -165,11 +169,14 @@ export default class Seina {
     this.rengas.rotation.x = -Math.PI / 2; this.rengas.position.y = 0.02;
     this.scene.add(this.rengas);
     // nallen materiaalit: tallennetaan alkuperäinen hehku, jotta se voidaan palauttaa
-    this.mats = []; const nahty = new Set();
+    this.mats = []; this.lapi = []; const nahty = new Set();
     this.av.model.traverse((o) => {
       if (!o.isMesh) return;
       for (const m of [].concat(o.material)) {
-        if (m.emissive && !nahty.has(m)) { nahty.add(m); this.mats.push({ m, e: m.emissive.clone() }); }
+        if (nahty.has(m)) continue;
+        nahty.add(m);
+        this.lapi.push({ m, transparent: m.transparent, opacity: m.opacity }); // läpinäkyvyys palautetaan lopussa
+        if (m.emissive) this.mats.push({ m, e: m.emissive.clone() });
       }
     });
     this.hehkuVari = new THREE.Color(A.hehkuVari);
@@ -189,7 +196,7 @@ export default class Seina {
     this.hMat = new THREE.PointsMaterial({ size: A.hiukkasKoko, vertexColors: true, transparent: true, depthWrite: false, fog: false });
     this.hPts = new THREE.Points(this.hGeo, this.hMat);
     this.hPts.frustumCulled = false;
-    this.scene.add(this.hPts);
+    this.kaanto.add(this.hPts);
   }
 
   rakennaDOM() {
@@ -338,7 +345,8 @@ export default class Seina {
       kn.rotZ = Math.sin(kn.vapaa * 14) * 0.25 * Math.exp(-kn.vapaa * 3.5);
       if (kn.vapaa > 1.6) { kn.aktiivinen = false; kn.z = kn.rot = kn.y = kn.rotZ = 0; }
     }
-    b.position.set(0, kn.y, kn.z); b.rotation.set(kn.rot, 0, kn.rotZ);
+    // z ja kallistus käännetään: seinä tulee edestä, joten nalle kaatuu selälleen kameraa kohti
+    b.position.set(0, kn.y, -kn.z); b.rotation.set(-kn.rot, 0, kn.rotZ);
   }
 
   paivitaHehku(dt) {
@@ -353,6 +361,20 @@ export default class Seina {
     }
     this.rengasMat.opacity = g * 0.85;
     this.rengas.position.x = this.av.x;
+    // Nalle puoliläpinäkyväksi, kun seinä tulee: aukon muoto näkyy nallen läpi
+    const tavoite = this.faasi === 'tulo' ? A.nalleNakyvyys : 1;
+    this.nakyvyys += (tavoite - this.nakyvyys) * (1 - Math.exp(-dt * A.nakyvyysNopeus));
+    this.asetaNakyvyys(this.nakyvyys > 0.995 ? 1 : this.nakyvyys);
+  }
+
+  asetaNakyvyys(a) {
+    if (a === this.edNakyvyys) return;
+    this.edNakyvyys = a;
+    for (const o of this.lapi) {
+      const lapinakyva = o.transparent || a < 1;
+      if (o.m.transparent !== lapinakyva) { o.m.transparent = lapinakyva; o.m.needsUpdate = true; }
+      o.m.opacity = o.opacity * a;
+    }
   }
 
   purske(x, y, z) {
@@ -443,8 +465,9 @@ export default class Seina {
   dispose() {
     this.kuollut = true;
     for (const { m, e } of this.mats) m.emissive.copy(e);
+    for (const o of this.lapi) { o.m.opacity = o.opacity; if (o.m.transparent !== o.transparent) { o.m.transparent = o.transparent; o.m.needsUpdate = true; } }
     const b = this.av.body; b.position.set(0, 0, 0); b.rotation.set(0, 0, 0);
-    this.scene.remove(this.seina, this.rengas, this.hPts);
+    this.scene.remove(this.kaanto, this.rengas);
     this.seinaGeo.dispose(); this.kehysGeoP.dispose(); this.kehysGeoY.dispose(); this.rengasGeo.dispose(); this.hGeo.dispose();
     this.frontMat.dispose(); this.backMat.dispose(); this.kehysMat.dispose(); this.rengasMat.dispose(); this.hMat.dispose();
     this.tex.dispose();

@@ -2,7 +2,7 @@
 // Käynnistä ensin: python -m http.server <PORTTI> --bind 127.0.0.1   ja
 //   msedge --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --remote-debugging-port=<CDP> --user-data-dir=<oma kansio> about:blank
 // Käyttö: CDP_PORT=<CDP> node tyokalut/selaintesti.mjs <url> <kuvien-etuliite> '[{"wait":8000,"shot":"nimi"},{"down":"Space"},{"up":"Space"},{"eval":"pomp.mode"}]'
-// Askel: wait (ms ENSIN), down/up (näppäin), mouse [x,y], eval (lauseke), shot (kuva). Huom: headless piirtää ilman näytönohjainta, joten fps on pieni.
+// Askel: wait (ms ENSIN), down/up (näppäin), mouse [x,y], click [x,y] (hiiren painallus), eval (lauseke), shot (kuva). Huom: headless piirtää ilman näytönohjainta, joten fps on pieni.
 import fs from 'fs';
 const [,, url, out, progJson] = process.argv;
 const prog = JSON.parse(progJson);
@@ -28,6 +28,7 @@ for (const step of prog) {
   if (step.down) await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', code: step.down, key: step.down, windowsVirtualKeyCode: codes[step.down] });
   if (step.up) await send('Input.dispatchKeyEvent', { type: 'keyUp', code: step.up, key: step.up, windowsVirtualKeyCode: codes[step.up] });
   if (step.mouse) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: step.mouse[0], y: step.mouse[1] });
+  if (step.click) for (const type of ['mousePressed', 'mouseReleased']) await send('Input.dispatchMouseEvent', { type, x: step.click[0], y: step.click[1], button: 'left', clickCount: 1 });
   if (step.eval) { const r = await send('Runtime.evaluate', { expression: step.eval, returnByValue: true, awaitPromise: true }); console.log('EVAL', JSON.stringify(r.result.result.value ?? r.result)); }
   if (step.shot) { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(out + step.shot + '.png', Buffer.from(r.result.data, 'base64')); console.log('SHOT', step.shot); }
 }

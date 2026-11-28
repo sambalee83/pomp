@@ -76,6 +76,16 @@ function enter(next) {
   show('simohje', !!sim && mode !== 'start' && mode !== 'loading');
   world.path.visible = mode === 'lab' || mode === 'calibrate';
   $('btnKamera').hidden = !!sim; $('btnKiihdytys').hidden = !!sim;
+  show('btnOhita', mode === 'calibrate');
+  show('btnValikonAsetukset', mode === 'menu');
+}
+// Kalibroinnin ohitus painikkeesta: mitat nykyisestä asennosta tai oletuksista (ks. config kalibrointi.oletus)
+function skipCalibration() {
+  if (mode !== 'calibrate') return;
+  const vw = sim ? sim.vw : video.videoWidth || CONFIG.kamera.leveys, vh = sim ? sim.vh : video.videoHeight || CONFIG.kamera.korkeus;
+  motion.setCalibration(calib.ohita(pose, vw, vh));
+  doneAt = 0;
+  afterCalibration();
 }
 function startCalibration() {
   if (round.tila !== 'ei') { round.sulje(); round.tila = 'ei'; }
@@ -177,6 +187,16 @@ $('btnAloita').onclick = () => { audio.avaa(); startWithCamera(); };
 $('btnUudelleen').onclick = startWithCamera;
 $('btnSim').onclick = () => { audio.avaa(); startSimulator(); };
 $('btnKalibroi').onclick = startCalibration;
+$('btnOhita').onclick = skipCalibration;
+$('btnTauko').onclick = () => { if (round.tila === 'peli') round.tauko(true); };
+$('btnValikonAsetukset').onclick = () => { audio.avaa(); ui.asetukset(() => { if (mode === 'menu') openMenu(); }); };
+// Painallus näkyy hetken myös kosketusnäytöllä (iPhone ei aina näytä :active-tilaa)
+document.addEventListener('pointerdown', (e) => {
+  const b = e.target.closest && e.target.closest('button');
+  if (!b) return;
+  b.classList.add('painettu');
+  setTimeout(() => b.classList.remove('painettu'), CONFIG.kayttoliittyma.painallusNakyy);
+}, { passive: true });
 $('btnDebug').onclick = () => { debug = !debug; $('btnDebug').setAttribute('aria-pressed', String(debug)); };
 $('btnDebug').setAttribute('aria-pressed', String(debug));
 $('btnKamera').onclick = async () => {
@@ -400,6 +420,8 @@ function frame(now) {
     }
     round.update(dt, frameEvents);
   }
+  const taukoPiiloon = !(mode === 'round' && round.tila === 'peli');
+  if ($('btnTauko').hidden !== taukoPiiloon) $('btnTauko').hidden = taukoPiiloon;
   frameEvents.length = 0;
   if (mode === 'calibrate') ui.vihje(HINTS[calib.status], calib.status, calib.progress);
   ui.update(dt, handsOnScreen());
