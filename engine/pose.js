@@ -149,8 +149,9 @@ export async function createPoseWorker(cfg, delegate, tyyppi = chooseModel(cfg))
     const d = e.data;
     busy = false;
     latest = d.type === 'result' ? d : { error: d.message };
+    if (api.onResult) api.onResult();
   };
-  return {
+  const api = {
     delegate: ready.delegate, tyyppi, thread: true,
     get busy() { return busy; },
     submit(video, t) {
@@ -163,5 +164,7 @@ export async function createPoseWorker(cfg, delegate, tyyppi = chooseModel(cfg))
     },
     take() { const r = latest; latest = null; return r; },
     close() { worker.postMessage({ type: 'close' }); setTimeout(() => worker.terminate(), 500); },
+    onResult: null, // main.js asettaa: kutsutaan heti, kun tulos on valmis
   };
+  return api;
 }

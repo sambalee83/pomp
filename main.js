@@ -55,7 +55,8 @@ const calib = new Calibrator(CONFIG);
 const motion = new MotionDetector(CONFIG);
 const round = new Round({ cfg: CONFIG, THREE, ui, audio, storage, motion, world, avatar, asetukset: {} });
 const games = {};             // ladatut pelit: id -> luokka
-const stats = { fps: 60, poseFps: 0, inferMs: 0, delegate: '–', model: '–' };
+const stats = { fps: 60, poseFps: 0, inferMs: 0, camFps: 0, delegate: '–', model: '–' };
+let camSeen = -1, camLast = 0; // Mittarit: kuinka monta uutta kuvaa kamera oikeasti antaa sekunnissa
 const flash = { jump: 0, squat: 0, step: 0 };
 const trails = { left: [], right: [] };
 let particles = [];
@@ -126,6 +127,7 @@ function afterCalibration() {
 }
 function setEngine(e) {
   engine = e;
+  if (e.thread) e.onResult = () => trySubmit(performance.now()); // tulos valmis: seuraava kuva heti säikeelle
   stats.delegate = e.delegate + (e.thread ? ' · säie' : '');
   stats.model = e.tyyppi === 'lite' ? 'Lite' : 'Full';
   $('btnKiihdytys').textContent = e.delegate;
@@ -148,6 +150,7 @@ async function startWithCamera() {
       try { await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (e) { /* ei tuettu */ }
     }
     await startCamera(video, CONFIG, facing);
+    watchVideoFrames();
     keepAwake();
     if (!engine) {
       message('Ladataan asennon tunnistusta', 'Ensimmäisellä kerralla tämä voi kestää puoli minuuttia.');
@@ -354,6 +357,26 @@ function handsOnScreen() {
 const frameEvents = [];
 // Tunnistuskertoja sekunnissa: puhelimella kevyempi, tietokoneella nopeampi (vähemmän viivettä)
 const MAX_FPS = matchMedia('(pointer: coarse)').matches ? CONFIG.malli.maxFps : (CONFIG.malli.maxFpsTietokone || CONFIG.malli.maxFps);
+let lastSubmit = 0, frameCallback = false;
+const isActive = () => mode === 'calibrate' || mode === 'lab' || mode === 'menu' || mode === 'round';
+
+// Lähettää uusimman kamerakuvan tunnistussäikeelle heti, kun sekä uusi kuva että vapaa säie ovat valmiina.
+// Kutsutaan kolmesta paikasta: kameran uusi kuva, säikeen valmis tulos ja pääsilmukka (varalla).
+// Näin kuva ei jää odottamaan seuraavaa ruudunpäivitystä (säästää keskimäärin noin 8 ms).
+function trySubmit(now) {
+  if (sim || !engine || !engine.thread || engine.busy || !isActive()) return;
+  if (now - lastSubmit < 1000 / MAX_FPS - 2) return;
+  if (video.readyState < 2 || video.currentTime === lastVideoTime) return;
+  lastVideoTime = video.currentTime; lastSubmit = now;
+  engine.submit(video, now);
+}
+// Kameran jokainen uusi kuva (selaimen requestVideoFrameCallback, jos tuettu)
+function watchVideoFrames() {
+  if (frameCallback || !('requestVideoFrameCallback' in HTMLVideoElement.prototype)) return;
+  frameCallback = true;
+  const onFrame = () => { trySubmit(performance.now()); video.requestVideoFrameCallback(onFrame); };
+  video.requestVideoFrameCallback(onFrame);
+}
 
 // --- Pääsilmukka ---
 function frame(now) {
@@ -361,9 +384,14 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastFrame) / 1000);
   lastFrame = now;
   if (dt > 0) stats.fps += 0.05 * (1 / dt - stats.fps);
-  const active = mode === 'calibrate' || mode === 'lab' || mode === 'menu' || mode === 'round';
+  const active = isActive();
 
   // 1. Uusi asento kamerasta tai simulaattorista
+  if (active && !sim && video.readyState >= 2 && video.currentTime !== camSeen) {
+    camSeen = video.currentTime;
+    if (camLast) stats.camFps += 0.1 * (1000 / (now - camLast) - stats.camFps);
+    camLast = now;
+  }
   if (active) {
     let raw = null, got = false, vw = 0, vh = 0;
     const due = now - lastDetect >= 1000 / MAX_FPS - 2;
@@ -380,10 +408,7 @@ function frame(now) {
         detectErrors = 0; raw = r; got = true; vw = video.videoWidth; vh = video.videoHeight;
         stats.inferMs += 0.1 * (r.ms - stats.inferMs);
       }
-      if (!engine.busy && due && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
-        lastVideoTime = video.currentTime;
-        engine.submit(video, now);
-      }
+      trySubmit(now);
     } else if (engine && due && video.readyState >= 2 && video.currentTime !== lastVideoTime) {
       lastVideoTime = video.currentTime;
       const t0 = performance.now();
@@ -413,7 +438,8 @@ function frame(now) {
     // Tarkka full-malli on liian raskas tälle laitteelle: vaihdetaan kevyeen ja muistetaan valinta.
     // Ei kesken kierroksen (vaihto vie hetken ja kalibroi uudelleen), vaan kalibroinnissa, valikossa tai testikentässä.
     const voiVaihtaa = !sim && (mode === 'lab' || mode === 'menu' || mode === 'calibrate');
-    slowPoseS = engine && engine.tyyppi === 'full' && voiVaihtaa && stats.poseFps < CONFIG.testi.tunnistusTavoite ? slowPoseS + dt : 0;
+    const hidas = stats.poseFps < CONFIG.testi.tunnistusTavoite || stats.inferMs > CONFIG.malli.liteRajaMs;
+    slowPoseS = engine && engine.tyyppi === 'full' && voiVaihtaa && hidas ? slowPoseS + dt : 0;
     if (slowPoseS > CONFIG.malli.vaihdaLiteen) {
       slowPoseS = 0; storage.tallennaLaiteMalli('lite');
       switchEngine(engine.delegate, 'lite', 'Vaihdetaan kevyempään tunnistukseen');

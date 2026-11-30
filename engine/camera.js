@@ -15,14 +15,15 @@ export async function startCamera(video, cfg, facing) {
       : 'Kamera toimii vain https-osoitteessa tai osoitteessa localhost.');
   }
   stopCamera(video);
-  const k = cfg.kamera;
+  const k = cfg.kamera, puhelin = matchMedia('(pointer: coarse)').matches;
   let stream;
   try {
     stream = await navigator.mediaDevices.getUserMedia({
       audio: false,
       video: {
         facingMode: { ideal: facing },
-        width: { ideal: k.leveys }, height: { ideal: k.korkeus }, frameRate: { ideal: matchMedia('(pointer: coarse)').matches ? k.fps : (k.fpsTietokone || k.fps) },
+        width: { ideal: puhelin ? k.leveys : k.leveysTietokone }, height: { ideal: puhelin ? k.korkeus : k.korkeusTietokone },
+        frameRate: { ideal: puhelin ? k.fps : k.fpsTietokone },
       },
     });
   } catch (err) {

@@ -68,6 +68,7 @@ export function drawDebug(ctx, view, d) {
   // Mittarit tekstinä
   const st = d.stats, lines = [
     `piirto ${st.fps.toFixed(0)} fps · tunnistus ${st.poseFps.toFixed(0)} fps · ${st.inferMs.toFixed(0)} ms · ${st.delegate}`,
+    `kamera ${st.camFps.toFixed(0)} fps · malli ${st.model}`,
   ];
   if (pose) lines.push(`kuva ${pose.vw}×${pose.vh}`);
   if (motion && motion.cal) {

@@ -6,14 +6,16 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.4.3 (kevyt tunnistus läppärille)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.5.0 (nopeampi läppärillä)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
-    leveys: 1280,
+    leveys: 1280,     // puhelimella: kuvan koko
     korkeus: 720,
     fps: 30,          // puhelimella (kevyempi, ei kuumene)
-    fpsTietokone: 30, // tietokoneella: kuvaa sekunnissa. 60 kokeiltiin (0.3.2), viive tuntui kasvavan, joten takaisin 30.
+    leveysTietokone: 640, // tietokoneella: pienempi kuva = kamera antaa sen nopeammin ja 60 kuvaa/s onnistuu useammin.
+    korkeusTietokone: 360, // Tunnistus pienentää kuvan joka tapauksessa (malli.tunnistusLeveys), joten tarkkuus ei kärsi.
+    fpsTietokone: 60, // tietokoneella: kuvaa sekunnissa. 60 = uusi kuva 17 ms välein (30:llä 33 ms). Jos kone on hidas, laske 30:een.
   },
 
   malli: {
@@ -24,13 +26,14 @@ export const CONFIG = {
     saieAikaraja: 60,     // s: jos säie ei käynnisty tässä ajassa, käytetään vanhaa tapaa
     tunnistusLeveys: 640, // px: kameran kuva pienennetään tähän leveyteen ennen tunnistusta (kevyempi siirtää)
     vaihdaLiteen: 5, // s: jos full-malli ei pysy tavoitevauhdissa (testi.tunnistusTavoite) näin kauan, vaihdetaan liteen
+    liteRajaMs: 30,  // ms: ...tai jos yksi full-tunnistus kestää tätä kauemmin (lite on noin puolet nopeampi)
     tiedostot: {
       lite: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',
       full: 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task',
     },
     kiihdytys: 'GPU', // 'GPU' tai 'CPU'. Jos GPU ei käynnisty, peli vaihtaa itse CPU:hun.
     maxFps: 30,       // puhelimella: kuinka monta kertaa sekunnissa asento tunnistetaan (pienempi = kevyempi)
-    maxFpsTietokone: 30, // tietokoneella: sama. 60 kokeiltiin, tunnistus kilpaili piirron kanssa.
+    maxFpsTietokone: 60, // tietokoneella: sama. Hidas kone ei pysy tässä, mutta se ei haittaa: aina tunnistetaan uusin kuva.
     luottamus: 0.5,   // 0–1, kuinka varma mallin pitää olla että kuvassa on ihminen
   },
 
@@ -124,7 +127,7 @@ export const CONFIG = {
   kyykky: {
     kynnys: 0.50,   // lantion lasku perustasosta (S)
     paluu: 0.30,
-    minKestoMs: 200,
+    minKestoMs: 120, // ms: kuinka kauan kyykyssä pitää olla, ennen kuin se lasketaan (oli 200). Suurenna, jos tulee vääriä kyykkyjä.
   },
 
   kaista: {
@@ -162,7 +165,7 @@ export const CONFIG = {
   hahmo: {
     tiedosto: 'assets/nalle.glb',
     korkeus: 1.6,             // hahmon korkeus pelimaailmassa (m). Suurempi = isompi ruudulla, liikkeet näkyvät paremmin.
-    seurantaNopeus: 34,       // nivelten pehmennys: suurempi = tiukempi seuranta (vähemmän viivettä), pienempi = pehmeämpi. Oli 22.
+    seurantaNopeus: 45,       // nivelten pehmennys: suurempi = tiukempi seuranta (vähemmän viivettä), pienempi = pehmeämpi. Oli 34. Jos nalle tärisee, laske.
     syvyys: 0.7,              // 0–1, kuinka paljon kameran suuntaista liikettä (kädet eteen) näytetään
     nojaus: 0.35,             // 0–1, kuinka paljon lantio kallistuu ylävartalon mukana
     askelS: 1.3,              // lapsen sivuaskel (S), joka siirtää hahmoa yhden kaistan verran
