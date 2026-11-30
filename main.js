@@ -151,7 +151,7 @@ async function startWithCamera() {
     keepAwake();
     if (!engine) {
       message('Ladataan asennon tunnistusta', 'Ensimmäisellä kerralla tämä voi kestää puoli minuuttia.');
-      setEngine(await makeEngine());
+      setEngine(await makeEngine(undefined, storage.laiteMalli() || undefined));
     }
     tracker.reset();
     startCalibration();
@@ -410,9 +410,14 @@ function frame(now) {
     }
     if (mode === 'calibrate' && doneAt && now - doneAt > 700) { doneAt = 0; afterCalibration(); }
 
-    // Tarkka full-malli on liian raskas tälle laitteelle: vaihdetaan kevyeen
-    slowPoseS = engine && engine.tyyppi === 'full' && mode === 'lab' && stats.poseFps < CONFIG.testi.tunnistusTavoite ? slowPoseS + dt : 0;
-    if (slowPoseS > CONFIG.malli.vaihdaLiteen) { slowPoseS = 0; switchEngine(engine.delegate, 'lite', 'Vaihdetaan kevyempään tunnistukseen'); }
+    // Tarkka full-malli on liian raskas tälle laitteelle: vaihdetaan kevyeen ja muistetaan valinta.
+    // Ei kesken kierroksen (vaihto vie hetken ja kalibroi uudelleen), vaan kalibroinnissa, valikossa tai testikentässä.
+    const voiVaihtaa = !sim && (mode === 'lab' || mode === 'menu' || mode === 'calibrate');
+    slowPoseS = engine && engine.tyyppi === 'full' && voiVaihtaa && stats.poseFps < CONFIG.testi.tunnistusTavoite ? slowPoseS + dt : 0;
+    if (slowPoseS > CONFIG.malli.vaihdaLiteen) {
+      slowPoseS = 0; storage.tallennaLaiteMalli('lite');
+      switchEngine(engine.delegate, 'lite', 'Vaihdetaan kevyempään tunnistukseen');
+    }
   }
 
   // 2. Kierros ja valikot: tapahtumat, tauko, eleohjaus

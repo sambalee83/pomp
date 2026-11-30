@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.4.1 (flamingo, viive)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.4.3 (kevyt tunnistus läppärille)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -169,6 +169,7 @@ export const CONFIG = {
     hyppyKerroin: 2.0,        // hyppy näyttää näin monta kertaa korkeammalta kuin lapsen hyppy
     hyppyKorkeus: 0.45,       // m: jokainen tunnistettu hyppy on vähintään näin korkea loikka
     hyppyKesto: 0.45,         // s: loikan kesto
+    hyppyNousu: 0.25,         // 0–1: osuus loikasta, jonka aikana noustaan huipulle (pieni = nopea ponnistus, nalle ehtii aidan yli myöhäisestäkin hypystä)
     hyppyPolvet: 0.30,        // 0–1, kuinka paljon jalat koukistuvat ilmassa (osuus loikan korkeudesta)
     kyykkyKerroin: 2.2,       // kyykky näyttää näin monta kertaa syvemmältä kuin lapsen kyykky
     maxKyykky: 0.65,          // 0–1, syvin kyykky osuutena jalan pituudesta
@@ -326,8 +327,8 @@ export const CONFIG = {
   juoksija: {
     // Vauhti (m/s). Perusvauhti nousee kierroksen aikana vaikeuden mukana.
     kamera: { taakse: 4.3, korkeus: 2.3, alas: 10 }, // m / m / astetta: kauempaa = nalle pienempi, vähemmän alas = nalle alempana ruudulla
-    hyppyKorkeus: 0.95,        // m: nallen loikka Juoksijassa (aita on 0,62 m, joten jalat menevät selvästi yli)
-    hyppyKesto: 0.7,           // s: loikan kesto Juoksijassa (pidempi = leijuu aidan yli)
+    hyppyKorkeus: 1.3,         // m: nallen loikka Juoksijassa (aita on 0,62 m, joten jalat menevät reippaasti yli). Oli 0,95.
+    hyppyKesto: 0.8,           // s: loikan kesto Juoksijassa (pidempi = leijuu aidan yli). Oli 0,7.
     vauhtiAlku: 6.0, vauhtiLoppu: 8.5,
     turboKerroin: 0.55,        // juoksu paikallaan: vauhti kasvaa näin paljon (0,55 = +55 %)
     turboPehmennys: 4,         // kuinka nopeasti turbo kytkeytyy (1/s)

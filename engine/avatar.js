@@ -149,8 +149,10 @@ export class Avatar {
     if (this.hopT >= 0) {
       this.hopT += dt;
       // Peli voi antaa oman loikan (avatar.hyppyKorkeus / hyppyKesto), muuten config hahmo
-      const p = this.hopT / (this.hyppyKesto ?? H.hyppyKesto);
-      if (p >= 1) this.hopT = -1; else hop = 4 * p * (1 - p) * (this.hyppyKorkeus ?? H.hyppyKorkeus);
+      // Nopea ponnistus ylös (hyppyNousu = osuus kestosta), sitten hidas lasku: nalle on heti korkealla
+      const p = this.hopT / (this.hyppyKesto ?? H.hyppyKesto), r = H.hyppyNousu;
+      const kaari = p < r ? 1 - (1 - p / r) ** 2 : 1 - ((p - r) / (1 - r)) ** 2;
+      if (p >= 1) this.hopT = -1; else hop = kaari * (this.hyppyKorkeus ?? H.hyppyKorkeus);
     }
     // Kyykky: vartalo laskee korostetusti, polvet koukistuvat. Ilmassa jalat vedetään koukkuun.
     let squat = 0;
