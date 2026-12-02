@@ -54,7 +54,7 @@ games/runner.js     Juoksija
 games/fruit.js      Hedelmäsamurai
 games/wall.js       Seinä tulee
 games/goalie.js     Maalivahti
-assets/nalle.glb    hahmo: Nappinalle
+assets/naksu.glb    hahmo: Naksu
 tyokalut/           hahmojen Blender-skriptit ja lähdetiedostot, ei osa peliä
 ```
 
@@ -189,20 +189,20 @@ Tavoite on näyttävä, "mehukas" peli, jossa jokainen osuma tuntuu palkitsevalt
 
 ## Hahmo
 
-Pelissä on yksi hahmo, **Nappinalle** (assets/nalle.glb). Se on rakennettu mallikuvan (tyokalut/nappinalle_kuva.jpg) mukaan skriptillä tyokalut/nalle_malli.py. Hahmo muutetaan ajamalla skripti uudelleen Blenderissä (ohje skriptin alussa).
+Pelissä on yksi hahmo, **Naksu** (assets/naksu.glb): vihreä nalle oransseissa shortseissa, selässä pieni reppu. Se on rakennettu skriptillä tyokalut/naksu_malli.py (pohjana ChatGPT:n tekemä Naksu-malli). Hahmo muutetaan ajamalla skripti uudelleen Blenderissä (ohje skriptin alussa). Malli on kevyt: yksi materiaali ja värit tallennettu suoraan malliin, ei kuvatekstuureja. Naksu korvasi Nappinallen 2.12.2026.
 
 - **Luuranko**: 21 luuta (tyokalut/yhteiset.py). Peli liikuttaa luita, joten uuden hahmon voi myöhemmin vaihtaa ilman koodimuutoksia, kunhan se tehdään samalla luurangolla.
 - **Luiden puolet ovat hahmon omat**: _O = hahmon oikea, _V = vasen.
-- **Oikea = punainen, vasen = sininen** myös hahmossa: tassut ja kengät.
+- **Oikea = punainen, vasen = sininen** myös hahmossa: kengät. Kädet ovat hahmon omaa väriä (päätetty 2.12.2026).
 - **Koko**: pelimaailmassa 1,6 m (config.js hahmo.korkeus), jotta liikkeet erottuvat hyvin.
-- **Kädet ylettyvät pään yli**, kun ne nostetaan suoraan ylös.
+- **Kädet ylettyvät pään yli**, kun ne nostetaan suoraan ylös, ja näkyvät myös takaa (pitkät kädet, leveät olkapäät, pää hieman pienennetty).
 - **Liikkeet korostetaan**, koska takaa kuvattuna ne näyttäisivät muuten pieniltä: kyykky laskee vartaloa enemmän kuin lapsen oma kyykky (polvet koukistuvat eteen ja sivuille), ja ylävartalo kumartuu eteen ja pää painuu, jolloin kyykky näyttää väistöltä. Jokainen tunnistettu hyppy on selvä loikka jalat koukussa. Voimakkuus säädetään config.js:ssä.
 
 ## Oikea ja vasen
 
 Peli opettaa oikean ja vasemman huomaamatta: ohjeet viittaavat aina lapsen omaan oikeaan ja vasempaan, ja vihjeet vähenevät taidon kasvaessa.
 
-- **Pysyvät värit**: oikea = punainen, vasen = sininen, kaikissa peleissä. Hahmon hanskat ja kengät näillä väreillä.
+- **Pysyvät värit**: oikea = punainen, vasen = sininen, kaikissa peleissä. Hahmon kengät näillä väreillä.
 - **Puhutut ohjeet**: "Oikea käsi!", "Astu vasemmalle!" selaimen suomenkielisellä puhesynteesillä. Varalla iso teksti + nuoli.
 - **Vihjeiden väheneminen**: helpolla tasolla väri + sana + nuoli, normaalilla väri + sana, vaikealla pelkkä sana. Näin lapsi oppii sanan, ei vain väriä.
 
@@ -222,7 +222,7 @@ Jokainen vaihe aloitetaan erikseen ja pysähdytään sen jälkeen.
 | Vaihe | Sisältö | Valmis kun |
 | --- | --- | --- |
 | 1. Moottori | Kamera, MediaPipe, pehmennys, kalibrointi, liikkeiden tunnistus, debug-näkymä, config.js | Hyppy, kyykky ja sivuaskel tunnistuvat 9/10 yrityksestä. Juoksu ei sekoitu hyppyyn. |
-| 1b. 3D-testikenttä | three.js, 3D-hahmo takaapäin (Nappinalle, luut liikkuvat lapsen mukaan), kamera ja kaistat lattiassa, mallin automaattinen valinta (Lite/Full) | Toimii iPhone 17:llä HDMI:n kautta ja läppärillä: tunnistus vähintään 20 fps ja piirto sujuva samaan aikaan. Hahmo matkii lasta viiveettä. |
+| 1b. 3D-testikenttä | three.js, 3D-hahmo takaapäin (hahmo, luut liikkuvat lapsen mukaan), kamera ja kaistat lattiassa, mallin automaattinen valinta (Lite/Full) | Toimii iPhone 17:llä HDMI:n kautta ja läppärillä: tunnistus vähintään 20 fps ja piirto sujuva samaan aikaan. Hahmo matkii lasta viiveettä. |
 | 2. Käyttöliittymä | Aloitus, elevalikko, tauko, ajastin, elämät ja jatkaminen, combo, äänet, puhutut ohjeet, visuaalinen tyyli ja efektit, yhteenveto, ennätykset, asetukset | Valikossa liikutaan pelkällä kädellä 3 m päästä. |
 | 3. Hedelmäsamurai | Peli, pommit, kultainen hedelmä | Lapsi pelaa kierroksen läpi ilman aikuisen apua. |
 | 4. Seinä tulee | Peli, asentojen vertailu, 6 asentoa | Jokainen asento tunnistuu, kun lapsi tekee sen oikein. |
@@ -248,6 +248,7 @@ Vaihe 1b on toteutettu, ja 2D-testikenttä on korvattu kokonaan. Ensimmäinen iP
 - Versio 0.3.0: vaihe 2, kaikki neljä minipeliä pelattavissa valikosta (Maalivahti uusi). Säätöarvot config.js:ssä.
 - Versio 0.3.1: kaikki toimii myös napeilla (Ohita kalibrointi, tauko-nappi, tauon Jatka/Valikko, asetukset valikosta), painettu nappi vaihtaa väriä. Seinä tulee kuvataan takaa ja nalle on puoliläpinäkyvä seinän tullessa.
 - Versio 0.3.2: Juoksijassa kerätään nappeja ja timantteja (timantit korkealla, 3 pistettä). Nallen loikka on Juoksijassa korkeampi ja esteen ylitys palkitaan tähtipurskeella ja pisteellä. Juoksijan kamera kauempana. Häntä poistettu näkyvistä (config hahmo.hanta). Taukoruudussa Uusi pelaaja -painike (kalibroi uudelleen). Viivettä vähennetty: tiukempi seuranta ja kevyempi pehmennys, tietokoneella kamera ja tunnistus jopa 60 kertaa sekunnissa. Tietokone on pääasiallinen pelilaite.
+- Versio 0.6.0: uusi hahmo Naksu korvaa Nappinallen. Sama 21 luun luuranko, joten pelin koodi ei muuttunut; Seinä tulee -aukon mitat sovitettu Naksuun (config seina).
 
 Minipelien rajapinta: pelit lukevat `motion.state` (hyppy, kyykky, kaista, juoksun vauhti, kädet kehoyksiköissä) ja `motion.takeEvents()` (jump, land, squat, squatEnd, lane, step, pauseGesture, lost, found). Raakapisteisiin ei kosketa.
 

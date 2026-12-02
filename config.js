@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.5.0 (nopeampi läppärillä)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.6.0 (uusi hahmo Naksu)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -161,9 +161,9 @@ export const CONFIG = {
     poissaMs: 1000, // jos hartiat tai lantio eivät näy näin kauan, pelaaja on poissa
   },
 
-  // 3D-hahmo: Nappinalle (tehty skriptillä tyokalut/nalle_malli.py)
+  // 3D-hahmo: Naksu (tehty skriptillä tyokalut/naksu_malli.py)
   hahmo: {
-    tiedosto: 'assets/nalle.glb',
+    tiedosto: 'assets/naksu.glb',
     korkeus: 1.6,             // hahmon korkeus pelimaailmassa (m). Suurempi = isompi ruudulla, liikkeet näkyvät paremmin.
     seurantaNopeus: 45,       // nivelten pehmennys: suurempi = tiukempi seuranta (vähemmän viivettä), pienempi = pehmeämpi. Oli 34. Jos nalle tärisee, laske.
     syvyys: 0.7,              // 0–1, kuinka paljon kameran suuntaista liikettä (kädet eteen) näytetään
@@ -181,7 +181,7 @@ export const CONFIG = {
     kumarrusPaa: 15,          // astetta: pää painuu lisäksi näin paljon
     venytys: 0.14,            // hypyn venymis- ja laskeutumisen litistymisvoimakkuus (0 = pois)
     venytysPalautuminen: 7,   // kuinka nopeasti hahmo palautuu normaalimuotoon
-    hanta: false,             // näytetäänkö häntä (false = piilossa)
+    hanta: false,             // näytetäänkö häntä (Naksulla ei ole häntää, luu on silti luurangossa)
     hantaKulma: 18,           // hännän heilunta asteina (juostessa kaksinkertainen)
     hantaNopeus: 7,           // heiluntoja sekunnissa (rad/s)
     korvaJousto: 0.10,        // korvien heilahdus hypyissä
@@ -502,8 +502,8 @@ export const CONFIG = {
     riittava: 0.4,            // 0–1: mittarin arvo, joka riittää läpipääsyyn (anteeksiantava, jos asento oli hetken oikein)
     pisteet: 10,              // pisteet läpäisystä
     // --- Aukon muoto (m, nallen mittasuhteisiin lisättävä "heitto", jotta nalle mahtuu selvästi) ---
-    kasiLeveys: 0.34, jalkaLeveys: 0.38, vartaloLeveys: 0.66, paaSade: 0.4,
-    paaYlos: 0.18,            // m: pään keskipiste nallen pää-luun yläpuolella
+    kasiLeveys: 0.30, jalkaLeveys: 0.38, vartaloLeveys: 0.56, paaSade: 0.32,
+    paaYlos: 0.12,            // m: pään keskipiste hahmon pää-luun yläpuolella
     reunus: 0.08,             // m: aukon vaalea reunus
     // --- Seinän ulkonäkö ---
     seinaLeveys: 3.4, seinaKorkeus: 2.7, kuvaPxMetri: 300,   // m, m, tekstuurin tarkkuus

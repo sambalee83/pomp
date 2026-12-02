@@ -29,7 +29,7 @@ Pieniä erillisiä tiedostoja, jotta yhden asian muuttaminen koskee vain yhtä t
 - `main.js`: sovelluksen kulku ja testikenttä.
 - `engine/`: moottori (kamera, tunnistus, kalibrointi, liikkeet, hahmo, simulaattori, Mittarit).
 - `games/`: minipelit, tulevat myöhemmissä vaiheissa.
-- `assets/nalle.glb`: ainoa hahmo (Nappinalle), 21 luun luuranko. Katso MAARITTELY.md "Hahmo".
+- `assets/naksu.glb`: ainoa hahmo (Naksu), 21 luun luuranko, tehty skriptillä `tyokalut/naksu_malli.py`. Katso MAARITTELY.md "Hahmo".
 - `tyokalut/`: Blender-skripti, jolla hahmo tehdään (Blender 5.3 asennettu, ajetaan taustalla `blender.exe -b --factory-startup --python ...`). Ei osa peliä.
 - `tyyli/`: tyyliesittely (logo, värit, käyttöliittymä, tehosteet), ei osa peliä. Käytetään mallina vaiheessa 2.
 

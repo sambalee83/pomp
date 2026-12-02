@@ -99,8 +99,32 @@ def tee_luuranko(nivelet):
     return arm
 
 
-def yhdista_ja_vie(osat, arm, nimi, kohde):
-    """Yhdistää osat yhdeksi malliksi, kiinnittää luurankoon ja tallentaa GLB:n."""
+def vari_pintoihin(malli, karheus=0.6):
+    """Korvaa materiaalit yhdellä: jokaisen pinnan väri tallennetaan malliin (COLOR_0).
+    Yksi materiaali = yksi piirtokutsu, ja värirajat pysyvät terävinä."""
+    me = malli.data
+    vari = [tuple(m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value) for m in me.materials]
+    attr = me.color_attributes.new('Col', 'BYTE_COLOR', 'CORNER')
+    for p in me.polygons:
+        c = vari[p.material_index]
+        for li in p.loop_indices:
+            attr.data[li].color = c
+    me.color_attributes.active_color = attr
+    me.materials.clear()
+    m = bpy.data.materials.new(malli.name + '_varit')
+    m.use_nodes = True
+    puu = m.node_tree
+    bsdf = puu.nodes.get('Principled BSDF')
+    bsdf.inputs['Roughness'].default_value = karheus
+    n = puu.nodes.new('ShaderNodeVertexColor')
+    n.layer_name = 'Col'
+    puu.links.new(n.outputs['Color'], bsdf.inputs['Base Color'])
+    me.materials.append(m)
+
+
+def yhdista_ja_vie(osat, arm, nimi, kohde, varit_malliin=False):
+    """Yhdistää osat yhdeksi malliksi, kiinnittää luurankoon ja tallentaa GLB:n.
+    varit_malliin=True: yksi materiaali, värit mallin pinnoissa (ks. vari_pintoihin)."""
     puuttuu = [o.name for o in osat if not o.vertex_groups]
     assert not puuttuu, 'Osat ilman luuta: %s' % puuttuu
     bpy.ops.object.select_all(action='DESELECT')
@@ -110,6 +134,8 @@ def yhdista_ja_vie(osat, arm, nimi, kohde):
     bpy.ops.object.join()
     malli = bpy.context.view_layer.objects.active
     malli.name = malli.data.name = nimi
+    if varit_malliin:
+        vari_pintoihin(malli)
     malli.parent = arm
     malli.modifiers.new('Luuranko', 'ARMATURE').object = arm
     os.makedirs(os.path.dirname(kohde), exist_ok=True)
