@@ -44,5 +44,7 @@ Tärkeimmät ensin. Jos aika loppuu, rivit 1–8 riittävät valikoihin.
 | 15 | `ikoni_seina.png` | `Game level icon: a small wall made of colourful stitched fabric patches (red, blue, yellow, green) with a teddy-bear-shaped hole in the middle.` |
 | 16 | `ikoni_maalivahti.png` | `Game level icon: a chunky goalkeeper glove catching a white football with dark purple patches.` |
 | 17 | `logo.png` | `Game logo with the word "Pomp!" in big chunky rounded bold letters in the style of the Patua One font, warm orange with a cream outline and a thick dark brown 3D side, playful and bouncy, small stitched-fabric texture on the letters.` |
+| 18 | `ikoni_labyrintti.png` | `Game level icon: a small round hedge maze seen from above at an angle, bright green rounded bushes, sandy paths, a tiny golden treasure chest glowing in the centre.` |
+| 19 | `ikoni_juoksija.png` (uusi, Naksu) | `Game level icon: the cute mint-green cartoon bear character from the attached image running happily forward, mid-stride, full body, 3/4 view. Orange shorts, small orange backpack, one red and one blue sneaker.` (liitä kuva Naksusta) |
 
 Logossa kuvageneraattori kirjoittaa joskus sanan väärin. Jos niin käy, jätä logo pois, niin teen sen fontilla.

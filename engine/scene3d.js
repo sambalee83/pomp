@@ -82,6 +82,9 @@ export class Scene3D {
     this.camera.fov = this.cam.kuvakulma;
     this.camera.updateProjectionMatrix();
     this.content.scale.x = this.cam.tila === 'edesta' ? -1 : 1;
+    // Valot kameran puolelle: edestä kuvattaessa päävalo valaisee hahmon kasvot ja reunavalo tulee takaa
+    this.valoPuoli = this.cam.tila === 'edesta' ? -1 : 1;
+    this.rim.position.set(-1.5, 3, -4 * this.valoPuoli);
   }
 
   setSky(top, bottom) {
@@ -141,7 +144,7 @@ export class Scene3D {
       this.camera.rotation.set(-a, 0, 0, 'YXZ');
     }
     this.key.target.position.set(followX, 0, 0);
-    this.key.position.set(followX + 1.6, 4.5, 3.5);
+    this.key.position.set(followX + 1.6, 4.5, 3.5 * (this.valoPuoli || 1));
     const W = this.cfg.maailma;
     this.lanes.forEach((m, i) => {
       const goal = lane === i - 1 ? W.kaistaKirkas : W.kaistaHimmea;

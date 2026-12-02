@@ -17,8 +17,8 @@ Selaimessa toimiva liikuntapeli 6–8-vuotiaalle, jossa lapsi ohjaa peliä koko 
 | Päätös | Perustelu |
 | --- | --- |
 | Minipelikokoelma yhteisen moottorin päällä | Kamera, tunnistus, kalibrointi ja valikot tehdään kerran. Yksi rikkinäinen peli ei kaada muita. |
-| Kaikki neljä minipeliä: Juoksija, Hedelmäsamurai, Seinä tulee, Maalivahti | Toteutetaan vaiheittain. |
-| Lapsi näkyy hahmona takaapäin (olan yli), joka matkii liikkeitä | Esteet tulevat kohti, joten kamera on lapsen oma näkökulma: astuminen oikealle siirtää hahmoa oikealle. Takaapäin myös peilausongelma katoaa ja "oikea" on aidosti oikealla. Kameran kuvaa ei näytetä pelin aikana. |
+| Minipelit: Juoksija, Hedelmäsamurai, Seinä tulee, Maalivahti, Labyrintti | Toteutetaan vaiheittain. Labyrintti lisätty 2.12.2026. |
+| Lapsi näkyy hahmona takaapäin (olan yli), joka matkii liikkeitä. Poikkeus: Hedelmäsamurai kuvataan edestä peilikuvana (2.12.2026). | Esteet tulevat kohti, joten kamera on lapsen oma näkökulma: astuminen oikealle siirtää hahmoa oikealle. Hedelmäsamuraissa hedelmät lentävät hahmon ja katsojan välissä, joten edestä hahmo ei peitä niitä. Edestä kuvattuna kuva on aina peilattu (lapsen oikea = ruudun oikea). Kameran kuvaa ei näytetä pelin aikana. |
 | Yksi tunnistusmalli (MediaPipe Pose Landmarker) | Antaa samasta laskennasta sekä kädet että jalat. Erillinen käsimalli tuplaisi puhelimen kuorman. |
 | Juoksun tunnistus + valittava automaattinen eteneminen | Juoksu on vaikein tunnistaa luotettavasti. Automaattitila takaa, että Juoksija on pelattava. |
 | Valikot käytetään eleillä, ja kaikki toimii myös napeilla | Puhelin on 3 m päässä, joten lapsi käyttää eleitä. Aikuinen voi ohjata kaikkea myös kosketuksella tai hiirellä (myös kalibroinnin ohitus ja tauko), esim. testatessa tai laittaessaan pelin päälle tietokoneella. Painettu nappi vaihtaa väriä. |
@@ -109,7 +109,9 @@ Testikentässä säädetyt arvot: hahmo 1,2 m korkea, kamera 3,2 m hahmon takana
 
 **Seinä tulee** kuvataan myös hahmon takaa (päätetty 28.11.2026, aiempi edestä kuvattu peilinäkymä poistettu): seinä tulee pakopisteestä kohti hahmoa. Jotta aukon muoto näkyy, hahmo muuttuu puoliläpinäkyväksi seinän lähestyessä, ja aukolla on vaalea reunus.
 
-**Hedelmäsamurai** on 3D kuten muutkin: hahmo takaapäin, hedelmät lentävät kaarina 3D-tilassa hahmon edessä ja osa tulee syvyydestä kohti. Kameran tarkka paikka säädetään vaiheessa 3.
+**Hedelmäsamurai** kuvataan hahmon edestä peilikuvana (päätetty 2.12.2026): hahmo katsoo lasta, ja hedelmät lentävät kaarina hahmon ja katsojan välissä, osa hahmon takaa. Pelin sisältö peilataan (config hedelma.kamera.tila = 'edesta'), joten lapsen oikea käsi on ruudun oikealla. Valot siirtyvät kameran puolelle, jotta kasvot ovat valossa.
+
+**Labyrintti** kuvataan takaa ja jyrkästi ylhäältä, jotta pensasaidat eivät peitä hahmoa ja käytävät näkyvät.
 
 ## Minipelit
 
@@ -137,6 +139,8 @@ Hahmo juoksee kolmikaistaista polkua eteenpäin, kuvattuna takaapäin.
 
 ### Hedelmäsamurai
 
+- Kuvataan edestä peilikuvana (ks. "Kamera ja näkyvyys").
+- **Miekka oikeassa kädessä**: koko terä ja kärjen liike viipaloivat. Terä pysyy ruudun tasossa, joten se näkyy aina koko pituudeltaan, vaikka lapsi osoittaisi kohti kameraa. Vasen käsi viipaloi tavalliseen tapaan. Miekan mitat ja käsi config.js:ssä (hedelma.miekka).
 - Viipaloi hedelmiä nopealla käden liikkeellä.
 - **Pommit**: vievät elämän ja nollaavat combon.
 - **Kultainen hedelmä** vaatii kaksi lyöntiä ristiin (molemmat kädet).
@@ -149,6 +153,17 @@ Hahmo juoksee kolmikaistaista polkua eteenpäin, kuvattuna takaapäin.
 - Hahmo hehkuu vihreänä, kun asento täsmää. Arviointi nivelten kulmien vertailuna.
 - Tempo hidas alussa, nopeutuu. Ei vaadi nopeutta vaan hauskuutta.
 - Jos asento ei täsmää seinän saapuessa, seinä työntää hahmon hauskasti taaksepäin ja vie elämän.
+
+### Labyrintti
+
+Naksu kulkee pensaslabyrintissa ja etsii aarteen (2.12.2026).
+
+- **Eteneminen**: Auto-juoksu-asetuksella käytävät kuljetaan itsestään, ja kävely paikallaan nopeuttaa. Ilman Auto-juoksua Naksu liikkuu vain, kun lapsi kävelee paikallaan.
+- **Risteys**: Naksu pysähtyy, ja lattiaan ilmestyvät nuolet avoimiin suuntiin. Astu vasemmalle = käänny vasemmalle, astu oikealle = käänny oikealle, kävele paikallaan = suoraan, hyppy = takaisin. Sivuaskel lasketaan vasta, kun lapsi on käynyt keskellä, joten sama askel ei käännä kahdesti.
+- **Nurkassa** ilman vaihtoehtoja käännytään itsestään. **Umpikujassa** hyppy kääntää heti, muuten käännytään hetken päästä itsestään.
+- **Kartta** vasemmassa alakulmassa: koko labyrintti, käydyt ruudut, napit ja aarre (tähti). Kartta kääntyy niin, että ylös on aina Naksun kulkusuunta, jolloin kartan vasen on lapsen vasen.
+- **Napit** kerätään kulkemalla ruudun läpi (1 piste). **Aarre** antaa 10 pistettä, ja sen jälkeen tulee uusi, isompi labyrintti (4×4 → 8×8). Aarteen kohdalla on valopilari, joka näkyy aitojen yli.
+- Labyrintissa ei menetetä elämiä: peli on rauhallinen tutkimuspeli.
 
 ### Maalivahti
 
@@ -200,6 +215,8 @@ Pelissä on yksi hahmo, **Naksu** (assets/naksu.glb): vihreä nalle oransseissa 
 
 ## Oikea ja vasen
 
+> **Luovuttu 2.12.2026 (Sami):** oikean ja vasemman opettamisesta ei enää välitetä. Uusissa peleissä ja muutoksissa sitä ei tarvitse huomioida, eikä punainen/sininen-sääntöä tarvitse noudattaa. Alla oleva on vanha suunnitelma; olemassa olevat ominaisuudet saavat jäädä tai poistua tarpeen mukaan.
+
 Peli opettaa oikean ja vasemman huomaamatta: ohjeet viittaavat aina lapsen omaan oikeaan ja vasempaan, ja vihjeet vähenevät taidon kasvaessa.
 
 - **Pysyvät värit**: oikea = punainen, vasen = sininen, kaikissa peleissä. Hahmon kengät näillä väreillä.
@@ -249,6 +266,7 @@ Vaihe 1b on toteutettu, ja 2D-testikenttä on korvattu kokonaan. Ensimmäinen iP
 - Versio 0.3.1: kaikki toimii myös napeilla (Ohita kalibrointi, tauko-nappi, tauon Jatka/Valikko, asetukset valikosta), painettu nappi vaihtaa väriä. Seinä tulee kuvataan takaa ja nalle on puoliläpinäkyvä seinän tullessa.
 - Versio 0.3.2: Juoksijassa kerätään nappeja ja timantteja (timantit korkealla, 3 pistettä). Nallen loikka on Juoksijassa korkeampi ja esteen ylitys palkitaan tähtipurskeella ja pisteellä. Juoksijan kamera kauempana. Häntä poistettu näkyvistä (config hahmo.hanta). Taukoruudussa Uusi pelaaja -painike (kalibroi uudelleen). Viivettä vähennetty: tiukempi seuranta ja kevyempi pehmennys, tietokoneella kamera ja tunnistus jopa 60 kertaa sekunnissa. Tietokone on pääasiallinen pelilaite.
 - Versio 0.6.0: uusi hahmo Naksu korvaa Nappinallen. Sama 21 luun luuranko, joten pelin koodi ei muuttunut; Seinä tulee -aukon mitat sovitettu Naksuun (config seina).
+- Versio 0.7.0: Hedelmäsamurai kuvataan edestä peilikuvana ja Naksulla on miekka oikeassa kädessä. Uusi peli Labyrintti (5. peli valikossa; kuvaksi toistaiseksi emoji, kunnes kuva tehdään).
 
 Minipelien rajapinta: pelit lukevat `motion.state` (hyppy, kyykky, kaista, juoksun vauhti, kädet kehoyksiköissä) ja `motion.takeEvents()` (jump, land, squat, squatEnd, lane, step, pauseGesture, lost, found). Raakapisteisiin ei kosketa.
 

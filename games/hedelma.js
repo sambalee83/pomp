@@ -1,5 +1,8 @@
-// Hedelmäsamurai: viipaloi nallen käsillä hedelmiä, väistä pommit, riko kultainen hedelmä molemmilla käsillä.
-// Rajapinta: games/README.md. Koordinaatit metreinä, nalle origossa katsoo -Z, kamera takana.
+// Hedelmäsamurai: viipaloi hedelmiä miekalla (oikea käsi) ja vasemmalla kädellä, väistä pommit,
+// riko kultainen hedelmä molemmilla. Kuvataan edestä peilikuvana (config hedelma.kamera.tila).
+// Rajapinta: games/README.md. Koordinaatit metreinä, hahmo origossa katsoo -Z.
+// Huom: pelin sisältö on world.content-ryhmässä, joka peilinäkymässä on käännetty (scale.x = -1),
+// joten maailman koordinaatit (avatar.hand) muunnetaan ryhmän omiksi (worldToLocal).
 import { CONFIG } from '../config.js';
 import { createWorld } from '../engine/environment.js';
 import { vari, yhdista, Hiukkaset, Vana, segDist2 } from './peliosat.js';
@@ -73,7 +76,7 @@ export default class Hedelma {
   static id = 'hedelma';
   static nimi = 'Hedelmäsamurai';
   static kuvake = '🍉';
-  static kamera = 'takaa';
+  static kamera = 'edesta';
 
   constructor(ctx) {
     this.ctx = ctx;
@@ -138,7 +141,56 @@ export default class Hedelma {
     this.t = 0; this.alkuAika = null; this.valiAjastin = A.syotto.alkuViive; this.kultaAika = A.kulta.ensimmainen;
     this.merkkiAika = rnd(...A.merkki.vali); this.viimeViilto = -9; this.veto = 0; this.viimeViuh = -9;
     this.kadenZ = -0.3; this.pommiPutki = 0;
+    // Kameran puoli: +1 = kamera takana (+Z), -1 = kamera edessä (-Z). Lentoradat käännetään sen mukaan.
+    this.kameraPuoli = A.kamera.tila === 'edesta' ? -1 : 1;
+    this.luoMiekka();
   }
+
+  // Miekka: seuraa kättä joka ruutu (asetaMiekka). Terä pidetään ruudun tasossa, jotta se näkyy aina koko pituudeltaan.
+  luoMiekka() {
+    const T = this.T, M = A.miekka, av = this.ctx.avatar;
+    this.miekka = null;
+    if (!M.kaytossa || !av.ready) return;
+    const p = M.kasi === 'vasen' ? '_V' : '_O';
+    const g = [];
+    g.push(vari(T, new T.CylinderGeometry(M.kahvaPaksuus, M.kahvaPaksuus, M.kahvaPituus, 8), M.varit.kahva));
+    const nuppi = vari(T, new T.SphereGeometry(M.kahvaPaksuus * 1.5, 8, 6), M.varit.vaste); nuppi.translate(0, -M.kahvaPituus / 2, 0); g.push(nuppi);
+    const vaste = vari(T, new T.BoxGeometry(M.vasteLeveys, M.kahvaPaksuus * 1.6, M.kahvaPaksuus * 2.4), M.varit.vaste); vaste.translate(0, M.kahvaPituus / 2, 0); g.push(vaste);
+    const tera = vari(T, new T.BoxGeometry(M.teraLeveys, M.teraPituus, M.teraPaksuus), M.varit.tera);
+    tera.translate(0, M.kahvaPituus / 2 + M.teraPituus / 2, 0); g.push(tera);
+    const karki = vari(T, new T.ConeGeometry(M.teraLeveys / Math.SQRT2, M.teraLeveys * 1.2, 4), M.varit.tera);
+    karki.rotateY(Math.PI / 4); karki.scale(1, 1, M.teraPaksuus / M.teraLeveys);
+    karki.translate(0, M.kahvaPituus / 2 + M.teraPituus + M.teraLeveys * 0.6, 0); g.push(karki);
+    const geo = yhdista(T, g);
+    const mat = new T.MeshLambertMaterial({ vertexColors: true, emissive: M.varit.hehku, emissiveIntensity: M.hehku });
+    const m = new T.Mesh(geo, mat);
+    m.castShadow = true;
+    m.visible = false;
+    this.grp.add(m);
+    this.miekka = { mesh: m, geo, mat, puoli: M.kasi === 'vasen' ? 'vasen' : 'oikea',
+      kasi: av.bones['Kasi' + p], kyynar: av.bones['Kyynarvarsi' + p], suunta: new T.Vector3(0, 1, 0), apu: new T.Vector3(),
+      karki: new T.Vector3(0, M.kahvaPituus / 2 + M.teraPituus + M.teraLeveys, 0), tyvi: new T.Vector3(0, M.kahvaPituus / 2, 0),
+      w: new T.Vector3() };
+  }
+
+  // Miekka käteen: suunta kyynärpäästä ranteeseen, syvyyssuunta litistetään (config miekka.syvyysOsuus).
+  // Kun käsi osoittaa suoraan kameraan, terä kääntyy pystyyn.
+  asetaMiekka(mk, w, dt) {
+    const M = A.miekka, d = this.paikallinen(mk.kyynar.getWorldPosition(mk.apu));
+    d.subVectors(w, d); d.z *= M.syvyysOsuus;
+    const l = d.length();
+    if (l < 1e-4) d.set(0, 1, 0); else d.divideScalar(l);
+    const pysty = Math.max(0, 1 - l / M.pystyRaja);     // lyhyt (kameraa kohti) käsi -> terä ylös
+    d.lerp(this.UP, pysty).normalize();
+    mk.suunta.lerp(d, 1 - Math.exp(-dt * M.kaantoNopeus)).normalize();
+    mk.mesh.quaternion.setFromUnitVectors(this.UP, mk.suunta);
+    mk.mesh.position.copy(w).addScaledVector(mk.suunta, M.kahvaKohta);
+    mk.mesh.visible = true;
+    mk.mesh.updateMatrixWorld(true);
+  }
+
+  // Maailman piste pelin omiin koordinaatteihin (peilinäkymässä x kääntyy)
+  paikallinen(v) { return this.ctx.scene.worldToLocal(v); }
 
   start() { this.t = 0; }
 
@@ -161,16 +213,29 @@ export default class Hedelma {
   paivitaKadet(dt) {
     const av = this.ctx.avatar, st = this.ctx.motion.state, O = A.osuma;
     for (const H of this.kadet) {
-      const w = av.ready ? av.hand(H.puoli === 'oikea' ? 'right' : 'left') : null;
-      if (!w) { H.on = false; H.slash = false; H.vana.update(dt); continue; }
+      const w0 = av.ready ? av.hand(H.puoli === 'oikea' ? 'right' : 'left') : null;
+      const mk = this.miekka && this.miekka.puoli === H.puoli ? this.miekka : null;
+      if (!w0) { H.on = false; H.slash = false; H.vana.update(dt); if (mk) mk.mesh.visible = false; continue; }
+      const w = this.paikallinen(w0);
+      H.miekka = !!mk;
+      if (mk) this.asetaMiekka(mk, w, dt);
       if (H.on) { H.ox = H.x; H.oy = H.y; H.oz = H.z; } else { H.ox = w.x; H.oy = w.y; H.oz = w.z; }
       H.x = w.x; H.y = w.y; H.z = w.z;
       H.nopeus = H.on ? Math.hypot(H.x - H.ox, H.y - H.oy) / Math.max(dt, 1e-3) : 0;
-      const hs = st.hands[H.kasi], oli = H.slash;
-      H.slash = H.on && H.nopeus < O.maxNopeus && ((hs.slashing && hs.visible) || H.nopeus >= O.minNopeus);
+      let kNopeus = H.nopeus;
+      if (mk) {                                         // miekan kärki ja tyvi pelin koordinaateissa
+        const p = this.paikallinen(mk.mesh.localToWorld(mk.w.copy(mk.karki)));
+        if (H.on) { H.okx = H.kx; H.oky = H.ky; H.okz = H.kz; } else { H.okx = p.x; H.oky = p.y; H.okz = p.z; }
+        H.kx = p.x; H.ky = p.y; H.kz = p.z;
+        const t = this.paikallinen(mk.mesh.localToWorld(mk.w.copy(mk.tyvi)));
+        H.tx = t.x; H.ty = t.y; H.tz = t.z;
+        kNopeus = H.on ? Math.hypot(H.kx - H.okx, H.ky - H.oky) / Math.max(dt, 1e-3) : 0;
+      }
+      const hs = st.hands[H.kasi], oli = H.slash, nk = mk ? A.miekka.nopeusKerroin : 1;
+      H.slash = H.on && kNopeus < O.maxNopeus * nk && ((hs.slashing && hs.visible) || kNopeus >= O.minNopeus * nk);
       H.on = true;
       if (H.slash) {
-        H.vana.lisaa(H.x, H.y, H.z);
+        if (mk) H.vana.lisaa(H.kx, H.ky, H.kz); else H.vana.lisaa(H.x, H.y, H.z);
         if (!oli && this.t - this.viimeViuh > O.viuhAika) { this.viimeViuh = this.t; this.ctx.audio.soita('viuh'); }
       } else this.kadenZ += (H.z - this.kadenZ) * Math.min(1, dt * 2);
       H.vana.update(dt);
@@ -236,7 +301,7 @@ export default class Hedelma {
     const X = ax + tx, Z = this.kadenZ + Ta.zKadesta + rnd(-Ta.zHajonta, Ta.zHajonta);
     let x0, y0, z0;
     if (tyyppi === 'sivu') { x0 = ax + (Math.random() < 0.5 ? -1 : 1) * rnd(...Lf.sivuX); y0 = 0.25; z0 = Z + rnd(-0.3, 0.3); }
-    else if (tyyppi === 'syvyys') { x0 = ax + tx * 1.4; y0 = 0.4; z0 = rnd(...Lf.syvyysZ); }
+    else if (tyyppi === 'syvyys') { x0 = ax + tx * 1.4; y0 = 0.4; z0 = rnd(...Lf.syvyysZ) * this.kameraPuoli; }
     else { x0 = ax + tx * 0.9; y0 = 0.2; z0 = Z - 0.9; }
     it.on = true; it.age = 0; it.hitT = 9; it.kulta = 0; it.puoli = ''; it.rengas = false;
     it.x = x0; it.y = y0; it.z = z0; it.tx = tx; it.tHuippu = this.t + ta;
@@ -273,6 +338,13 @@ export default class Hedelma {
       // Viipalointi: käsi nopea ja lähellä (2D-jana edellisestä paikasta, Z-ikkuna)
       for (const H of this.kadet) {
         if (!H.slash || !it.on) continue;
+        if (H.miekka) {                                 // miekka: koko terä ja kärjen liike
+          if (Math.abs(it.z - (H.tz + H.kz) / 2) > O.syvyys + A.miekka.syvyysLisa) continue;
+          const r = it.r + A.miekka.lisaSade;
+          if (segDist2(H.tx, H.ty, 0, H.kx, H.ky, 0, it.x, it.y, 0) < r * r ||
+              segDist2(H.okx, H.oky, 0, H.kx, H.ky, 0, it.x, it.y, 0) < r * r) this.viipaloi(it, H, true);
+          continue;
+        }
         if (Math.abs(it.z - H.z) > O.syvyys) continue;
         const r = it.r + O.lisaSade;
         if (segDist2(H.ox, H.oy, 0, H.x, H.y, 0, it.x, it.y, 0) < r * r) this.viipaloi(it, H);
@@ -280,7 +352,7 @@ export default class Hedelma {
       if (!it.on) continue;
 
       // Huti: osui maahan tai lensi liian taakse
-      if ((it.y < 0.12 && it.vy < 0) || it.z > A.lento.maxZ) {
+      if ((it.y < 0.12 && it.vy < 0) || it.z * this.kameraPuoli > A.lento.maxZ) {
         if (it.nimi !== 'pommi') { this.ctx.round.huti(); this.hiukkaset.purske(it.x, 0.05, it.z, 0xD8C9A8, 6, 1.2, 0.035, 0.45, 0.8); }
         this.sammuta(it); continue;
       }
@@ -326,9 +398,9 @@ export default class Hedelma {
     it.mesh.setMatrixAt(it.i, this.nolla); this.renkaat.setMatrixAt(it.id, this.nolla); this.varjot.setMatrixAt(it.id, this.nolla);
   }
 
-  viipaloi(it, H) {
+  viipaloi(it, H, miekalla = false) {
     const ctx = this.ctx, E = A.tehoste, round = ctx.round, hp = this.hiukkaset;
-    let dx = H.x - H.ox, dy = H.y - H.oy; const l = Math.hypot(dx, dy);
+    let dx = miekalla ? H.kx - H.okx : H.x - H.ox, dy = miekalla ? H.ky - H.oky : H.y - H.oy; const l = Math.hypot(dx, dy);
     if (l < 1e-3) { dx = 1; dy = 0; } else { dx /= l; dy /= l; }
     if (it.nimi === 'pommi') {
       hp.purske(it.x, it.y, it.z, 0xFF7A1F, 16, 4.5, 0.07, 0.6, 1, 4);
@@ -403,6 +475,7 @@ export default class Hedelma {
     for (const m of [...this.matSnippet, this.rengasMat, this.varjoMat]) m.dispose();
     this.hiukkaset.dispose(this.grp);
     for (const H of this.kadet) H.vana.dispose(this.grp);
+    if (this.miekka) { this.miekka.geo.dispose(); this.miekka.mat.dispose(); }
     if (this.maailma) { try { this.maailma.dispose(); } catch (e) { console.warn(e); } }
     else if (this.ctx.world.path) this.ctx.world.path.visible = true;
   }

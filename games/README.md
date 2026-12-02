@@ -14,7 +14,7 @@ export default class Hedelma {
   static id = 'hedelma';            // sama kuin tiedoston nimi
   static nimi = 'Hedelmäsamurai';
   static kuvake = '🍉';             // valikon kuvake (emoji tai lyhyt SVG-merkkijono)
-  static kamera = 'takaa';          // 'takaa' (oletus) tai 'edesta' (peilikuva, Seinä tulee)
+  static kamera = 'takaa';          // 'takaa' (oletus) tai 'edesta' (peilikuva, Hedelmäsamurai). Peli asettaa varsinaisen kameran itse: world.setCamera({ tila, ... })
   constructor(ctx) {}               // rakenna maailma ja objektit ctx.scene:en (EI vielä liikettä)
   start() {}                        // laskuri loppui, peli alkaa
   update(dt, aika) {}               // joka ruutu pelin aikana (ei tauolla). aika = s kierroksen alusta
@@ -31,7 +31,7 @@ Peli lukee ne riviltä `export const ASETUKSET = CONFIG.<id>;`. Ei muita "taikal
 | Kenttä | Mitä |
 | --- | --- |
 | `ctx.THREE` | three.js 0.170.0 |
-| `ctx.scene` | THREE.Group, johon pelin objektit lisätään (peilautuu Seinä tulee -näkymässä) |
+| `ctx.scene` | THREE.Group, johon pelin objektit lisätään. Edestä kuvattaessa ryhmä on peilattu (scale.x = −1): muunna `avatar.hand()` yms. maailman pisteet ryhmän omiksi `ctx.scene.worldToLocal(v)` |
 | `ctx.world` | `Scene3D`: `camera`, `project(vec3, w, h)`, `setCamera({taakse, korkeus, alas, kuvakulma, tila})`, `path` (testipolku, piilota tarvittaessa: `world.path.visible = false`), `setSky(ylä, horisontti)` |
 | `ctx.avatar` | nalle: `root` (Group, `position.x` = sivuttaispaikka), `hand('left'\|'right')` → Vector3 maailmassa, `foot('left'\|'right')`, `headTop`, `feet`, `x`, `korkeus` |
 | `ctx.motion.state` | `present, lane (-1/0/1), laneOffset, hipOffset, jump.active, squat.active, run.{active,speed 0–1}, legs.{left,right}.lift (S, jalan nousu), hands.{left,right}.{visible,x,y,speed,slashing,raised}` (x,y = kehoyksiköt S, y alaspäin) |

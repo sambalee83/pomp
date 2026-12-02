@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.6.0 (uusi hahmo Naksu)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.7.0 (samurai edestä, labyrintti)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -57,7 +57,7 @@ export const CONFIG = {
   },
 
   // Pelit valikossa tässä järjestyksessä (tiedosto games/<id>.js)
-  pelit: ['juoksija', 'hedelma', 'seina', 'maalivahti'],
+  pelit: ['juoksija', 'hedelma', 'seina', 'maalivahti', 'labyrintti'],
 
   // Eleohjaus valikoissa: lapsen käden paikka (S kalibroidusta lantiosta) -> ruudun reunat
   valikko: {
@@ -248,7 +248,7 @@ export const CONFIG = {
     loppuHuomioAika: 10,   // s, ajastinpalkki muuttuu punertavaksi tämän jälkeen
     konfettiMaara: 28,     // kappaletta uuden ennätyksen konfetissa
     konfettiKesto: 2200,   // ms
-    karttaPaikat: [[29.8, 68.5], [43.5, 56.5], [54.1, 46.8], [75.2, 20.5]], // %, pelien kivet kartan aukioilla (x, y), kartta = assets/ui/kartta.webp
+    karttaPaikat: [[29.8, 68.5], [43.5, 56.5], [54.1, 46.8], [75.2, 20.5], [24, 36]], // %, pelien kivet kartalla (x, y) pelien järjestyksessä, kartta = assets/ui/kartta.webp
     asetusValinnat: {      // vanhempien asetusvalinnat
       kierroksenPituus: [60, 75, 90],
       vaikeus: ['helppo', 'normaali', 'vaikea'],
@@ -398,7 +398,24 @@ export const CONFIG = {
   // ---------- Hedelmäsamurai (games/hedelma.js) ----------
   hedelma: {
     maailma: 'aukio',               // ympäristön tyyppi (engine/environment.js)
-    kamera: { taakse: 3.5, korkeus: 2.35, alas: 17 }, // m / m / astetta; hieman ylempää, jotta nalle ei peitä hedelmiä
+    kamera: { tila: 'edesta', taakse: 3.6, korkeus: 1.75, alas: 6 }, // kamera hahmon EDESSÄ, kuva peilikuvana (tila 'takaa' = vanha). m / m / astetta
+    // Miekka oikeassa kädessä (vasen käsi viipaloi tavalliseen tapaan)
+    miekka: {
+      kaytossa: true,
+      kasi: 'oikea',                // 'oikea' tai 'vasen'
+      teraPituus: 0.62,             // m
+      teraLeveys: 0.075, teraPaksuus: 0.02, // m
+      kahvaPituus: 0.17, kahvaPaksuus: 0.022, vasteLeveys: 0.17, // m
+      kahvaKohta: 0.07,             // m: kahvan keskikohta ranteesta käden suuntaan (nyrkin kohta)
+      syvyysOsuus: 0.25,            // 0–1: kuinka paljon käden kameran suuntaista osoitusta terä seuraa (pieni = terä näkyy aina koko pituudeltaan)
+      pystyRaja: 0.12,              // m: jos kyynärvarsi näyttää ruudulla tätä lyhyemmältä (osoittaa kameraan), terä kääntyy pystyyn
+      kaantoNopeus: 25,             // 1/s: terän suunnan pehmennys (suurempi = tiukempi)
+      lisaSade: 0.12,               // m: osuma-anteliaisuus terän ympärillä (terä itse on jo pitkä)
+      syvyysLisa: 0.25,             // m: terä saa osua hieman kauempaa syvyyssuunnassa kuin käsi
+      nopeusKerroin: 1.6,           // kärki liikkuu kättä nopeammin: viipaloinnin nopeusraja kerrotaan tällä
+      hehku: 0.35,                  // terän hohde (0 = ei hohdetta)
+      varit: { tera: 0xE8F4FF, kahva: 0x6B3A1E, vaste: 0xFFC83A, hehku: 0x7FD8FF },
+    },
     kokoKerroin: 1.3,               // kaikkien hedelmien koko (TV 3 m päästä: isot ja selkeät)
     // Osuma: käsi viipaloi, kun se liikkuu tarpeeksi nopeasti hedelmän lähellä
     osuma: {
@@ -595,6 +612,38 @@ export const CONFIG = {
     varit: {
       pallo: 0xFFFFFF, laikku: 0x3A2156, varjo: 0x000000,
       tahti: 0xFFC93C, verkko: 0xF4F8FF, poly: 0xD8C9A8,
+    },
+  },
+
+  // ---------- Labyrintti (games/labyrintti.js) ----------
+  labyrintti: {
+    kamera: { taakse: 2.8, korkeus: 4.6, alas: 47 }, // m / m / astetta: jyrkästi ylhäältä, jotta takana oleva aita ei peitä Naksua
+    koko: { alku: [4, 4], kasvu: 1, max: [8, 8] }, // ruutuja (leveys, syvyys): ensimmäinen labyrintti, kasvu per löydetty aarre, suurin
+    ruutu: 3.0,               // m: käytävän ruudun koko
+    aitaKorkeus: 1.5,         // m: pensasaidan korkeus (Naksu on 1,6 m)
+    aitaPaksuus: 0.5,         // m
+    silmukat: 0.12,           // 0–1: ylimääräiset aukot (enemmän = useampi reitti, helpompi)
+    nopeus: { auto: 1.7, kavely: 3.0 }, // m/s: itsestään kulku (asetus Auto-juoksu) / kävely paikallaan täysillä
+    suoraanKavely: 0.15,      // 0–1: risteyksessä tämä kävelyvauhti riittää "suoraan"-valintaan
+    kaantoAika: 0.45,         // s: 90 asteen käännös
+    alkuViive: 1.0,           // s: kuinka kauan seistään lähdössä
+    umpikujaAika: 2.5,        // s: umpikujassa käännytään itsestään ympäri (hyppy kääntää heti)
+    napit: { osuus: 0.35, pisteet: 1 }, // osuus ruuduista, joissa on kerättävä nappi
+    maali: { pisteet: 10, juhlaAika: 2.2, pilariKorkeus: 9, pilariNakyvyys: 0.35 }, // aarre: pisteet, juhla ennen uutta labyrinttia (s), valopilari
+    nuoli: { etaisyys: 1.0, korkeus: 0.06 }, // m: suuntanuolet risteyksessä
+    sumu: [14, 40],           // m: sumun alku ja loppu
+    kartta: {                 // pieni kartta vasemmassa alakulmassa
+      koko: 230, reuna: 24,   // px
+      tausta: 'rgba(255,244,214,0.92)', reunus: '#8A5A34', seina: '#2F7D3A', kayty: '#FFD98A',
+      nappi: '#B5743A', aarre: '#FFB300', naksu: '#2BB39B',
+    },
+    puhe: { risteys: 'Mihin mennään?', umpikuja: 'Umpikuja! Hyppää, niin käännytään.', maali: 'Löysit aarteen!', maxKertoja: 3 },
+    varit: {
+      taivas: '#8FD3FF', horisontti: '#D8F1FF', ruoho: '#7CC45A', polku: '#E9D3A1',
+      aitaAla: '#2E7A36', aitaYla: '#5DBB4C', nappi: '#FFE3B0', nappiReika: '#6E4020',
+      arkku: '#A0612B', arkkuKansi: '#C47A35', kulta: '#FFC83A',
+      nuoliSuoraan: '#FFC83A', nuoliTaakse: '#B8B8B8',
+      konfetti: [0xFF4057, 0x2D8CFF, 0xFFC83A, 0x3CC46A], nappiPurske: 0xFFE3B0,
     },
   },
 };

@@ -88,12 +88,16 @@ export class UI {
     const tiilet = pelit.map((p, i) => {
       const [x, y] = P[i % P.length];
       return '<div class="tiili" style="left:' + x + '%;top:' + y + '%">' +
-        puu(p.id, '<span class="nro">' + (i + 1) + '</span><img class="ikoni" src="' + KUVAT + 'ikoni_' + p.id + '.webp" alt="">' +
+        puu(p.id, '<span class="nro">' + (i + 1) + '</span><img class="ikoni" src="' + KUVAT + 'ikoni_' + p.id + '.webp" alt="" data-kuvake="' + (p.kuvake || '') + '">' +
           '<span class="pnimi">' + p.nimi + '</span><span class="paras">' + NAPPI + '<b>' + (p.ennatys || 0) + '</b></span>', 'tiilinappi') + '</div>';
     }).join('');
     const r = this.nayta('valikko', '<div class="kartta"><img class="maisema" src="' + KUVAT + 'kartta.webp" alt="">' +
       '<img class="logo-kuva otsikkologo" src="' + KUVAT + 'logo.webp" alt="Pomp!">' + tiilet + '</div>');
     r.querySelectorAll('.puu').forEach((b) => this.rekisteroi(b, () => onValinta(b.dataset.id)));
+    // Jos pelin kuvaa ei vielä ole (uusi peli), näytetään sen emoji-kuvake
+    r.querySelectorAll('img.ikoni').forEach((img) => img.addEventListener('error', () => {
+      const e = document.createElement('span'); e.className = 'ikoni ikoni-emoji'; e.textContent = img.dataset.kuvake; img.replaceWith(e);
+    }, { once: true }));
   }
 
   // Kalibroinnin vihje: savy = tilakoodi (none/feet/near/far/left/right/still/hold/done)

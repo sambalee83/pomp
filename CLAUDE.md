@@ -4,7 +4,7 @@ Lue ensin **MAARITTELY.md**. Se on projektin ainoa totuus: jos koodi tai tämä 
 
 ## Peli lyhyesti
 
-Selaimessa toimiva liikuntapeli 6–8-vuotiaalle. Lapsi ohjaa peliä koko keholla puhelimen kameran edessä (2–3 m päässä), ja kuva näkyy televisiossa HDMI-sovittimen kautta. Neljä minipeliä yhteisen moottorin päällä: Juoksija, Hedelmäsamurai, Seinä tulee ja Maalivahti. Pelissä on elämät, mutta niiden loputtua voi jatkaa siitä mihin jäätiin, eikä kenenkään tarvitse aloittaa alusta. Lisäksi peli opettaa oikean ja vasemman (oikea = punainen, vasen = sininen).
+Selaimessa toimiva liikuntapeli 6–8-vuotiaalle. Lapsi ohjaa peliä koko keholla puhelimen kameran edessä (2–3 m päässä), ja kuva näkyy televisiossa HDMI-sovittimen kautta. Viisi minipeliä yhteisen moottorin päällä: Juoksija, Hedelmäsamurai, Seinä tulee, Maalivahti ja Labyrintti. Pelissä on elämät, mutta niiden loputtua voi jatkaa siitä mihin jäätiin, eikä kenenkään tarvitse aloittaa alusta. Oikean ja vasemman opettamisesta on luovuttu (2.12.2026), eikä siitä tarvitse enää välittää.
 
 Laitteet: iPhone 17 (pääasiallinen) ja läppäri. Samsungilla ei pelata, joten optimoidaan iPhonelle ja läppärille. Kamerakuva käsitellään vain puhelimessa, eikä mitään tallenneta tai lähetetä.
 
@@ -13,7 +13,7 @@ Laitteet: iPhone 17 (pääasiallinen) ja läppäri. Samsungilla ei pelata, joten
 Näitä ei muuteta kysymättä. Perustelut löytyvät MAARITTELY.md:stä.
 
 - **Peli on 3D (three.js).** 2D-ratkaisuja ei käytetä eikä ehdoteta. Vapaat CC0-grafiikat, äänet koodilla (Web Audio).
-- **Kamera hahmon takana olan yli**: esteet tulevat pakopisteestä kohti katsojaa. Lapsen oikea on ruudulla oikealla, joten peilausta ei tarvita. Myös *Seinä tulee* kuvataan takaa (hahmo puoliläpinäkyvä seinän tullessa). Katso osio "Kamera ja näkyvyys".
+- **Kamera hahmon takana olan yli**: esteet tulevat pakopisteestä kohti katsojaa. Lapsen oikea on ruudulla oikealla, joten peilausta ei tarvita. Myös *Seinä tulee* kuvataan takaa (hahmo puoliläpinäkyvä seinän tullessa). Poikkeus: *Hedelmäsamurai* kuvataan edestä peilikuvana (2.12.2026). Katso osio "Kamera ja näkyvyys".
 - **Kameran kuvaa ei näytetä pelin aikana**, vain Mittarit-näkymässä.
 - **Yksi tunnistusmalli**: MediaPipe Pose Landmarker, kiinnitetty tarkkaan versioon.
 - **Valikot käytetään eleillä, ja kaikki toimii myös napeilla** (kosketus ja hiiri): kalibroinnin ohitus, tauko, valikot, asetukset. Painettu nappi vaihtaa väriä.
