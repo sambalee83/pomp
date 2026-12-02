@@ -2,6 +2,7 @@
 //   'polku'  = loputon metsäpolku Juoksijalle (maisema liikkuu kohti kameraa)
 //   'aukio'  = metsäaukio (Hedelmäsamurai, Seinä tulee), näyttää hyvältä edestä ja takaa
 //   'kentta' = pieni nurmikenttä maalin edessä (Maalivahti)
+//   'rata'   = kuten kenttä (puut sivuilla ja takana), mutta ilman kenttää ja maalia: peli tuo oman radan (Keilailu)
 // Kaikki koodilla: yhdistetyt geometriat, InstancedMesh, canvas-tekstuurit. Ei latauksia.
 //
 // Käyttö: const w = createWorld({ THREE, world, scene, cfg }, { tyyppi: 'polku' });
@@ -304,7 +305,7 @@ export function createWorld(ctx, opts = {}) {
     const matto = new T.Mesh(geo, mat);
     matto.rotation.x = -Math.PI / 2; matto.position.y = 0.012; matto.receiveShadow = true;
     group.add(matto);
-  } else {
+  } else if (tyyppi === 'kentta') {
     const tex = seuraa(tekstuuri(T, kenttaKuva(TP, V), aniso, false));
     const mat = seuraa(new T.MeshLambertMaterial({ map: tex, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
     const geo = seuraa(new T.PlaneGeometry(TP.kentanLeveys || TP.kentanLeveys, TP.kentanPituus));

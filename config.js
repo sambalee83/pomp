@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.7.0 (samurai edestä, labyrintti)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.8.0 (keilailu)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -57,7 +57,7 @@ export const CONFIG = {
   },
 
   // Pelit valikossa tässä järjestyksessä (tiedosto games/<id>.js)
-  pelit: ['juoksija', 'hedelma', 'seina', 'maalivahti', 'labyrintti'],
+  pelit: ['juoksija', 'hedelma', 'seina', 'maalivahti', 'labyrintti', 'keilailu'],
 
   // Eleohjaus valikoissa: lapsen käden paikka (S kalibroidusta lantiosta) -> ruudun reunat
   valikko: {
@@ -248,7 +248,7 @@ export const CONFIG = {
     loppuHuomioAika: 10,   // s, ajastinpalkki muuttuu punertavaksi tämän jälkeen
     konfettiMaara: 28,     // kappaletta uuden ennätyksen konfetissa
     konfettiKesto: 2200,   // ms
-    karttaPaikat: [[29.8, 68.5], [43.5, 56.5], [54.1, 46.8], [75.2, 20.5], [24, 36]], // %, pelien kivet kartalla (x, y) pelien järjestyksessä, kartta = assets/ui/kartta.webp
+    karttaPaikat: [[29.8, 68.5], [43.5, 56.5], [54.1, 46.8], [75.2, 20.5], [24, 36], [72, 70]], // %, pelien kivet kartalla (x, y) pelien järjestyksessä, kartta = assets/ui/kartta.webp
     asetusValinnat: {      // vanhempien asetusvalinnat
       kierroksenPituus: [60, 75, 90],
       vaikeus: ['helppo', 'normaali', 'vaikea'],
@@ -309,6 +309,13 @@ export const CONFIG = {
         maaliZ: 0.8, maaliLeveys: 3.2, maaliKorkeus: 2.0, maaliSyvyys: 0.7, maaliTakaKorkeus: 0.9,
         verkkoRuutu: 0.2,  // m, verkon silmäkoko
         verkkoPeitto: 0.3, // 0–1, verkon näkyvyys (pieni = nalle näkyy verkon läpi selvästi)
+        puuX: [7.5, 22], pensasX: [5.2, 5.7], kiviX: [6.5, 14], sieniX: [5.9, 8.5], nappiX: [6.4, 9.5],
+        kukkulaKulma: 180,
+      },
+      rata: {   // Keilailu: puut sivuilla ja takana, ei kenttää eikä maalia (rata tulee pelistä)
+        taivasYla: '#4FB0F2', horisontti: '#D9F0F0', sumuAlku: 18, sumuLoppu: 85,
+        valot: { taivas: '#CFEAFF', maa: '#9AB05A', ymparisto: 2.2, aurinko: 2.3, aurinkoVari: '#FFE6B0', reuna: 1.0, reunaVari: '#FFF2D0' },
+        maarat: { pyoreaPuu: 26, kuusi: 18, pensas: 34, kivi: 8, sieni: 10, nappi: 4, kukkula: 12, pilvi: 9 },
         puuX: [7.5, 22], pensasX: [5.2, 5.7], kiviX: [6.5, 14], sieniX: [5.9, 8.5], nappiX: [6.4, 9.5],
         kukkulaKulma: 180,
       },
@@ -612,6 +619,60 @@ export const CONFIG = {
     varit: {
       pallo: 0xFFFFFF, laikku: 0x3A2156, varjo: 0x000000,
       tahti: 0xFFC93C, verkko: 0xF4F8FF, poly: 0xD8C9A8,
+    },
+  },
+
+  // ---------- Keilailu (games/keilailu.js) ----------
+  keilailu: {
+    kamera: { taakse: 3.0, korkeus: 2.0, alas: 10 },   // m / m / astetta: Naksun takana radan alussa
+    zoom: { taakse: 3.0, korkeus: 2.4, alas: 8, kuvakulma: 22, nopeus: 2.0 }, // pallon vieriessä kamera zoomaa keiloihin (kuvakulma pienenee)
+    rata: {
+      leveys: 1.7, pituus: 12,  // m: radan leveys ja matka heittoviivalta etummaiseen keilaan (oikea rata 1,05 m × 18 m, tässä lyhyempi ja leveämpi, jotta näkyy hyvin)
+      alku: 2.5,                // m: rata alkaa näin paljon Naksun takaa
+      takaosa: 1.8,             // m: keilojen takana oleva kuoppa
+      kouru: 0.32, reunaLeveys: 0.18, reunaKorkeus: 0.14, seinaKorkeus: 1.3, // m
+      heittoviiva: -0.8,        // m: pallo lähtee tästä (z)
+      nuoletZ: -4.5,            // m: tähtäysnuolet radalla
+    },
+    keilat: {
+      korkeus: 0.62,            // m (oikea keila 0,38 m: tässä isompi)
+      sade: 0.1,                // m: törmäyssäde
+      valiX: 0.44, valiZ: 0.38, // m: keilojen välit sivusuunnassa ja rivien välillä
+      kaatoNopeus: 0.5,         // m/s: tätä kovempi isku kaataa keilan (heikompi vain heiluttaa)
+      kaatumisAika: 0.35,       // s
+      profiili: [[0, 0], [0.1, 0], [0.15, 0.1], [0.18, 0.25], [0.16, 0.4], [0.1, 0.55], [0.075, 0.65], [0.09, 0.77], [0.1, 0.86], [0.075, 0.96], [0, 1]], // [säde, korkeus] osuutena keilan korkeudesta
+      raidat: [[0.6, 0.64], [0.69, 0.73]], // punaiset raidat (korkeusosuudet)
+    },
+    pallo: { sade: 0.17, minNopeus: 5, maxNopeus: 12 }, // m, m/s: heikoin ja kovin heitto
+    heitto: {
+      alaRaja: 0.05,            // S: käden pitää käydä näin alhaalla (lantion tasolla tai alempana) ennen heittoa
+      vapautusY: -0.45,         // S: pallo lähtee, kun nouseva käsi ohittaa tämän korkeuden (negatiivinen = lantion yläpuolella)
+      minNousu: 2.2,            // S/s: käden nousunopeus, joka lasketaan heitoksi (hitaampi nosto ei heitä)
+      taysiNousu: 7,            // S/s: tällä nousunopeudella pallo lähtee täysillä
+      maxNousuAika: 0.9,        // s: alhaalta vapautukseen saa kulua enintään näin kauan
+      suuntaKerroin: 3,         // astetta per S/s: käden sivuttaisliike heittohetkellä kääntää suuntaa
+      maxKulma: 6,              // astetta: suurin suunnan poikkeama
+      paikkaKerroin: 0.55,      // Naksun sivuttaispaikka (m) kerrottuna tällä = pallon lähtöpaikka radalla
+    },
+    fysiikka: {
+      alaAskeleet: 4,           // laskenta-askelta per ruutu (tarkempi törmäys)
+      palloKitka: 0.4, keilaKitka: 2.5, // m/s²: hidastuvuus
+      palloMassa: 4,            // pallo on näin monta kertaa keilaa painavampi
+      jousto: 0.9,              // 0–1: törmäysten kimmoisuus
+      kaatunutUlottuma: 1.8,    // kaatunut keila ylettyy näin paljon kauemmas (makaa lattialla)
+      puskuriJousto: 0.6,       // 0–1: puskurista kimpoamisen voimakkuus
+    },
+    puskuritHelpolla: true,     // helpolla tasolla radan reunoilla puskurit (ei kourupalloja)
+    laskentaAika: 3.0,          // s: kuinka kauan keilojen annetaan kaatua pallon jälkeen (enintään)
+    minLaskenta: 1.0,           // s: vähintään näin kauan ennen laskentaa
+    nostoAika: 1.0,             // s: keilojen nosto ja uusien asettelu
+    pisteet: { keila: 1, kaato: 10, paikko: 5 }, // per kaatunut keila, lisäpisteet kaadosta (kaikki 1. heitolla) ja paikosta (kaikki 2. heitolla)
+    puhe: { ohje: 'Heilauta kättä alakautta ja heitä!', ohjeKertoja: 2, kaato: 'Kaato!', paikko: 'Paikko!' },
+    varit: {
+      puu: '#E8B77A', puuVaalea: '#F0C78C', viiva: '#C0392B', nuoli: '#8E4BE0', // radan kuva
+      kouru: 0x5A4A6A, reuna: 0x8A5A34, kuoppa: 0x2A2238, seina: 0x3B2A5A, seinaReuna: 0xFFC83A, puskuri: 0xFF8A2A,
+      keila: 0xFFFFFF, keilaRaita: 0xFF4057, pallo: 0x2D8CFF, palloKiilto: 0x8CC8FF, palloReika: 0x1A1A2A,
+      konfetti: [0xFF4057, 0x2D8CFF, 0xFFC83A, 0x3CC46A],
     },
   },
 

@@ -17,7 +17,7 @@ Selaimessa toimiva liikuntapeli 6–8-vuotiaalle, jossa lapsi ohjaa peliä koko 
 | Päätös | Perustelu |
 | --- | --- |
 | Minipelikokoelma yhteisen moottorin päällä | Kamera, tunnistus, kalibrointi ja valikot tehdään kerran. Yksi rikkinäinen peli ei kaada muita. |
-| Minipelit: Juoksija, Hedelmäsamurai, Seinä tulee, Maalivahti, Labyrintti | Toteutetaan vaiheittain. Labyrintti lisätty 2.12.2026. |
+| Minipelit: Juoksija, Hedelmäsamurai, Seinä tulee, Maalivahti, Labyrintti, Keilailu | Toteutetaan vaiheittain. Labyrintti ja Keilailu lisätty 2.12.2026. |
 | Lapsi näkyy hahmona takaapäin (olan yli), joka matkii liikkeitä. Poikkeus: Hedelmäsamurai kuvataan edestä peilikuvana (2.12.2026). | Esteet tulevat kohti, joten kamera on lapsen oma näkökulma: astuminen oikealle siirtää hahmoa oikealle. Hedelmäsamuraissa hedelmät lentävät hahmon ja katsojan välissä, joten edestä hahmo ei peitä niitä. Edestä kuvattuna kuva on aina peilattu (lapsen oikea = ruudun oikea). Kameran kuvaa ei näytetä pelin aikana. |
 | Yksi tunnistusmalli (MediaPipe Pose Landmarker) | Antaa samasta laskennasta sekä kädet että jalat. Erillinen käsimalli tuplaisi puhelimen kuorman. |
 | Juoksun tunnistus + valittava automaattinen eteneminen | Juoksu on vaikein tunnistaa luotettavasti. Automaattitila takaa, että Juoksija on pelattava. |
@@ -165,6 +165,16 @@ Naksu kulkee pensaslabyrintissa ja etsii aarteen (2.12.2026).
 - **Napit** kerätään kulkemalla ruudun läpi (1 piste). **Aarre** antaa 10 pistettä, ja sen jälkeen tulee uusi, isompi labyrintti (4×4 → 8×8). Aarteen kohdalla on valopilari, joka näkyy aitojen yli.
 - Labyrintissa ei menetetä elämiä: peli on rauhallinen tutkimuspeli.
 
+### Keilailu
+
+Naksu heittää keilapalloa metsän keskellä olevalla radalla (2.12.2026).
+
+- **Heitto**: käsi heilautetaan alakautta (käy alhaalla) ja nostetaan nopeasti eteen-ylös. Pallo lähtee, kun nouseva käsi ohittaa lantion ja rinnan välin. Nousunopeus = heiton voima. Kumpi tahansa käsi käy, oletuksena oikea.
+- **Tähtäys**: sivuaskel siirtää heittopaikkaa, ja käden sivuttaisliike heittohetkellä kääntää suuntaa hieman.
+- **Kaksi heittoa per ruutu**. Pisteet: 1 per keila, kaato (kaikki 1. heitolla) +10, paikko (kaikki 2. heitolla) +5.
+- **Helpolla** tasolla radan reunoilla on puskurit, joten pallo ei putoa kouruun. Kourupallo tai ohi menevä heitto nollaa combon, mutta ei vie elämää.
+- Pallon vieriessä kamera zoomaa keiloihin. Fysiikka on oma ja yksinkertainen (ympyrät lattiatasossa, kaatuminen animaationa), ei ulkoista kirjastoa.
+
 ### Maalivahti
 
 - Palloja lentää kohti maalia eri korkeuksille ja puolille.
@@ -267,6 +277,7 @@ Vaihe 1b on toteutettu, ja 2D-testikenttä on korvattu kokonaan. Ensimmäinen iP
 - Versio 0.3.2: Juoksijassa kerätään nappeja ja timantteja (timantit korkealla, 3 pistettä). Nallen loikka on Juoksijassa korkeampi ja esteen ylitys palkitaan tähtipurskeella ja pisteellä. Juoksijan kamera kauempana. Häntä poistettu näkyvistä (config hahmo.hanta). Taukoruudussa Uusi pelaaja -painike (kalibroi uudelleen). Viivettä vähennetty: tiukempi seuranta ja kevyempi pehmennys, tietokoneella kamera ja tunnistus jopa 60 kertaa sekunnissa. Tietokone on pääasiallinen pelilaite.
 - Versio 0.6.0: uusi hahmo Naksu korvaa Nappinallen. Sama 21 luun luuranko, joten pelin koodi ei muuttunut; Seinä tulee -aukon mitat sovitettu Naksuun (config seina).
 - Versio 0.7.0: Hedelmäsamurai kuvataan edestä peilikuvana ja Naksulla on miekka oikeassa kädessä. Uusi peli Labyrintti (5. peli valikossa; kuvaksi toistaiseksi emoji, kunnes kuva tehdään).
+- Versio 0.8.0: uusi peli Keilailu (6. peli valikossa). Maailmaan uusi tyyppi 'rata' (metsä ilman kenttää).
 
 Minipelien rajapinta: pelit lukevat `motion.state` (hyppy, kyykky, kaista, juoksun vauhti, kädet kehoyksiköissä) ja `motion.takeEvents()` (jump, land, squat, squatEnd, lane, step, pauseGesture, lost, found). Raakapisteisiin ei kosketa.
 

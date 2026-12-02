@@ -4,7 +4,7 @@ Lue ensin **MAARITTELY.md**. Se on projektin ainoa totuus: jos koodi tai tämä 
 
 ## Peli lyhyesti
 
-Selaimessa toimiva liikuntapeli 6–8-vuotiaalle. Lapsi ohjaa peliä koko keholla puhelimen kameran edessä (2–3 m päässä), ja kuva näkyy televisiossa HDMI-sovittimen kautta. Viisi minipeliä yhteisen moottorin päällä: Juoksija, Hedelmäsamurai, Seinä tulee, Maalivahti ja Labyrintti. Pelissä on elämät, mutta niiden loputtua voi jatkaa siitä mihin jäätiin, eikä kenenkään tarvitse aloittaa alusta. Oikean ja vasemman opettamisesta on luovuttu (2.12.2026), eikä siitä tarvitse enää välittää.
+Selaimessa toimiva liikuntapeli 6–8-vuotiaalle. Lapsi ohjaa peliä koko keholla puhelimen kameran edessä (2–3 m päässä), ja kuva näkyy televisiossa HDMI-sovittimen kautta. Kuusi minipeliä yhteisen moottorin päällä: Juoksija, Hedelmäsamurai, Seinä tulee, Maalivahti, Labyrintti ja Keilailu. Pelissä on elämät, mutta niiden loputtua voi jatkaa siitä mihin jäätiin, eikä kenenkään tarvitse aloittaa alusta. Oikean ja vasemman opettamisesta on luovuttu (2.12.2026), eikä siitä tarvitse enää välittää.
 
 Laitteet: iPhone 17 (pääasiallinen) ja läppäri. Samsungilla ei pelata, joten optimoidaan iPhonelle ja läppärille. Kamerakuva käsitellään vain puhelimessa, eikä mitään tallenneta tai lähetetä.
 

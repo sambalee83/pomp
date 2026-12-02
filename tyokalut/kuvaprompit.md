@@ -46,5 +46,6 @@ Tärkeimmät ensin. Jos aika loppuu, rivit 1–8 riittävät valikoihin.
 | 17 | `logo.png` | `Game logo with the word "Pomp!" in big chunky rounded bold letters in the style of the Patua One font, warm orange with a cream outline and a thick dark brown 3D side, playful and bouncy, small stitched-fabric texture on the letters.` |
 | 18 | `ikoni_labyrintti.png` | `Game level icon: a small round hedge maze seen from above at an angle, bright green rounded bushes, sandy paths, a tiny golden treasure chest glowing in the centre.` |
 | 19 | `ikoni_juoksija.png` (uusi, Naksu) | `Game level icon: the cute mint-green cartoon bear character from the attached image running happily forward, mid-stride, full body, 3/4 view. Orange shorts, small orange backpack, one red and one blue sneaker.` (liitä kuva Naksusta) |
+| 20 | `ikoni_keilailu.png` | `Game level icon: a glossy blue bowling ball rolling into white bowling pins with red stripes, two pins tumbling, a few small sparkles.` |
 
 Logossa kuvageneraattori kirjoittaa joskus sanan väärin. Jos niin käy, jätä logo pois, niin teen sen fontilla.
