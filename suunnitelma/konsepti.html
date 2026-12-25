@@ -1,0 +1,95 @@
+<!doctype html><html lang="fi"><meta charset="utf-8"><title>Pomp! – konsepti</title>
+<!-- Tyylikonsepti, ei peli. Huone valitaan osoitteessa: ?huone=kupla | muotti | lima | koppari | raajat&n=0..5 -->
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&display=swap" rel="stylesheet">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#123}canvas{position:fixed;inset:0;width:100%;height:100%}
+.h{position:fixed;font-family:"Titan One",sans-serif;color:#fff;-webkit-text-stroke:.9vh #2a1147;paint-order:stroke fill;letter-spacing:.01em}
+#p{right:4vw;top:3vh;font-size:13vh;line-height:1}#t{left:50%;top:3.5vh;transform:translateX(-50%);font-size:9vh;line-height:1;white-space:nowrap}
+#a{position:fixed;left:4vw;top:5vh;width:11vh;height:11vh;border-radius:50%;border:.9vh solid #2a1147}
+</style>
+<canvas id="c"></canvas><div id="a"></div><div id="t" class="h"></div><div id="p" class="h"></div>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const huone=new URLSearchParams(location.search).get('huone')||'kupla';
+const H={
+ kupla:{seina:[0x0b2f7a,0x113d96],lattia:[0x0e3688,0x1549a8],torni:0xffd23f,teksti:'',pisteet:'24',aika:.7},
+ muotti:{seina:[0x371a86,0x45249f],lattia:[0x371a86,0x4a28a8],torni:0xff8fc7,teksti:'',pisteet:'5',aika:.45},
+ lima:{seina:[0x2c1568,0x3a2085],lattia:[0x6fdc3a,0x5cc92c],torni:0x35d0ff,teksti:'',pisteet:'11',aika:.55},
+ raajat:{seina:[0x0b2f7a,0x113d96],lattia:[0x0e3688,0x1549a8],torni:0xffd23f,teksti:'',pisteet:'',aika:1},
+ koppari:{seina:[0x044a4c,0x075c5c],lattia:[0x05504f,0x086a68],torni:0xffd23f,teksti:'',pisteet:'8',aika:.8}}[huone];
+const r=new THREE.WebGLRenderer({canvas:document.getElementById('c'),antialias:true,preserveDrawingBuffer:true});
+r.setPixelRatio(Math.min(devicePixelRatio,2));r.setSize(innerWidth,innerHeight,false);r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;
+r.toneMapping=THREE.NeutralToneMapping;r.toneMappingExposure=1.0;
+const s=new THREE.Scene();s.background=new THREE.Color(H.seina[0]).multiplyScalar(.55);
+s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.03).texture;s.environmentIntensity=.55;
+const cam=new THREE.PerspectiveCamera(28,innerWidth/innerHeight,.1,60);cam.position.set(0,1.75,9.6);cam.lookAt(0,1.62,0);
+const key=new THREE.DirectionalLight(0xfff1dc,2.6);key.position.set(-3.2,6.5,6);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.radius=6;
+Object.assign(key.shadow.camera,{left:-6,right:6,top:6,bottom:-3,near:1,far:20});key.shadow.bias=-.0006;key.shadow.normalBias=.03;s.add(key);
+const rim=new THREE.DirectionalLight(0xffffff,1.6);rim.position.set(3,4,-4);s.add(rim);
+// Yksi materiaali koko pelissä: puhallettu kiiltävä vinyyli
+const V=(c,o={})=>new THREE.MeshPhysicalMaterial({color:c,roughness:.38,clearcoat:.7,clearcoatRoughness:.22,sheen:0,...o});
+const add=(g,m,x=0,y=0,z=0,p=s,sh=true)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=sh;o.receiveShadow=true;p.add(o);return o};
+// --- Pomppulinna: lattiaputket, seinäputket, tornit
+{const g=new THREE.CapsuleGeometry(.36,13,10,24);const m=H.lattia.map(c=>V(c));
+ for(let i=0;i<9;i++){const o=add(g,m[i%2],0,-.36,2.6-i*.66,s,false);o.rotation.z=Math.PI/2}
+ const w=new THREE.CapsuleGeometry(.5,4.6,12,24),mm=H.seina.map(c=>V(c));
+ for(let i=-7;i<=7;i++){const a=i*.105;add(w,mm[(i+20)%2],Math.sin(a)*9.2,2.1,-3.2+(1-Math.cos(a))*6.5,s,false)}
+ for(const k of[-1,1]){const t=new THREE.Group();t.position.set(k*4.15,0,-1.3);s.add(t);
+  for(let j=0;j<5;j++)add(new THREE.TorusGeometry(.42,.34,18,40),mm[j%2],0,.25+j*.6,0,t).rotation.x=Math.PI/2;
+  const kn=add(new THREE.SphereGeometry(.62,32,24),V(H.torni),0,3.35,0,t);kn.scale.set(1,.95,1);add(new THREE.SphereGeometry(.17,20,16),V(0xffffff),0,4.02,0,t)}
+}
+// --- Pomppu: kumipallo-otus. Kädet ovat venyvää kumia, joten hanska on AINA täsmälleen lapsen käden kohdalla.
+function pomppu({k=[[-1.2,2.9],[1.2,2.9]],j=[[-.42,.12],[.42,.12]],y=0,vino=0,litistys=1,suu='auki',x=0,lasku=0,mitat=[.86,1.74]}={}){
+ const[K,BY]=mitat,cy=BY-lasku;
+ const g=new THREE.Group();g.position.set(x,y,0);s.add(g);
+ const koralli=V(0xff6a45),vaalea=V(0xffc9a3),kelta=V(0xffd23f),val=V(0xffffff,{roughness:.2}),musta=V(0x24103a,{roughness:.15}),puna=V(0xb81f3f,{roughness:.6});
+ const b=new THREE.Group();b.position.y=cy;b.rotation.z=vino;b.scale.set(K/Math.sqrt(litistys),K*litistys,K/Math.sqrt(litistys));g.add(b);
+ const pts=[];for(let i=0;i<=40;i++){const t=i/40*Math.PI;const yy=-Math.cos(t)*1.02;pts.push(new THREE.Vector2(Math.sin(t)*(.86-.16*yy),yy))}
+ add(new THREE.LatheGeometry(pts,56),koralli,0,0,0,b);
+ const mz=add(new THREE.SphereGeometry(.6,40,28),vaalea,0,-.4,.42,b);mz.scale.set(.98,.8,.9);
+ for(const q of[-1,1]){const e=add(new THREE.SphereGeometry(.235,32,24),val,q*.27,.42,.6,b,false);e.scale.set(1,1.14,.55);
+  const pu=add(new THREE.SphereGeometry(.13,24,18),musta,q*.255,.44,.71,b,false);pu.scale.set(1,1.15,.4);add(new THREE.SphereGeometry(.045,12,10),new THREE.MeshBasicMaterial({color:0xffffff}),q*.255+.05,.5,.765,b,false);
+  const po=add(new THREE.SphereGeometry(.11,18,14),V(0xff8d7a),q*.5,.1,.66,b,false);po.scale.set(1.15,.75,.5)}
+ if(suu==='auki'){const m=add(new THREE.SphereGeometry(.25,32,20,0,Math.PI*2,Math.PI/2,Math.PI/2),puna,0,.17,.80,b,false);m.scale.set(1.1,1.05,.42);
+  const kansi=add(new THREE.CircleGeometry(.25,32),puna,0,.17,.80,b,false);kansi.rotation.x=-Math.PI/2;kansi.scale.set(1.1,.42,1);
+  const h=add(new THREE.CapsuleGeometry(.04,.3,6,12),val,0,.145,.885,b,false);h.rotation.z=Math.PI/2;const ki=add(new THREE.SphereGeometry(.12,20,14),V(0xff7f8f),0,-.0,.865,b,false);ki.scale.set(1,.5,.35)}
+ else{const m=add(new THREE.TorusGeometry(.15,.035,10,24,Math.PI),musta,0,.16,.79,b,false);m.rotation.z=Math.PI}
+ add(new THREE.CylinderGeometry(.13,.17,.16,24),kelta,0,1.04,0,b);add(new THREE.CylinderGeometry(.08,.08,.16,20),kelta,0,1.16,0,b);add(new THREE.SphereGeometry(.12,20,14),kelta,0,1.27,0,b); // venttiili = tupsu
+ const putki=(a,m,c,pak,mat)=>add(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(...a),new THREE.Vector3(...m),new THREE.Vector3(...c)),28,pak,16),mat,0,0,0,g);
+ [-1,1].forEach((q,i)=>{const[hx,hy]=k[i],ox=q*.72*K,oy=cy+.26*K,paalla=Math.abs(hx)<.95*K&&Math.abs(hy-cy)<1.05*K,hz=paalla?1.02*K+.12:.4,pit=Math.hypot(hx-ox,hy-oy),loysa=Math.max(0,.34-pit*.12),mx=(ox+hx)/2+q*(loysa+(paalla?.45:0)),my=(oy+hy)/2-loysa,pak=Math.max(.085,.135-Math.max(0,pit-1)*.03);putki([ox,oy,.05],[mx,my,(hz+.1)/2],[hx,hy,hz-.05],pak,koralli);
+  const hg=new THREE.Group();hg.position.set(hx,hy,hz);hg.rotation.z=Math.atan2(hy-my,hx-mx)-Math.PI/2;g.add(hg);
+  const h=add(new THREE.SphereGeometry(.31,32,24),kelta,0,.12,0,hg);h.scale.set(1,1.02,.8);add(new THREE.CapsuleGeometry(.1,.12,8,16),kelta,-q*.27,.1,.06,hg).rotation.z=q*.9;add(new THREE.TorusGeometry(.17,.07,12,28),val,0,-.16,0,hg).rotation.x=Math.PI/2;
+  const[fx,fy]=j[i];{const ly=cy-.8*K,lx=q*.36*K,lp=Math.hypot(fx-lx,fy-ly),lo=Math.max(0,.95-lp)*.75;putki([lx,ly,0],[(lx+fx)/2+q*(.06+lo),(ly+fy)/2+.04,.14+lo*.3],[fx,fy+.12,.05],.13,koralli)}
+  const f=add(new THREE.SphereGeometry(.27,28,20),kelta,fx+q*.05,fy+.02,.14,g);f.scale.set(.95,.62,1.3)});
+ return g}
+const kupla=(x,y,R,c,sis)=>{const m=new THREE.MeshPhysicalMaterial({color:c,transparent:true,opacity:.42,roughness:.05,clearcoat:1,side:THREE.FrontSide,envMapIntensity:2.2,depthWrite:false});add(new THREE.SphereGeometry(R,40,30),m,x,y,.45,s,false).renderOrder=2;
+ const re=add(new THREE.TorusGeometry(R*.985,R*.045,10,60),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.75}),x,y,.45,s,false);re.renderOrder=3;
+ const kk=add(new THREE.CapsuleGeometry(R*.07,R*.3,6,12),new THREE.MeshBasicMaterial({color:0xffffff}),x-R*.5,y+R*.52,.45+R*.6,s,false);kk.rotation.z=-.75;if(sis)add(tahti(R*.42,R*.2),V(0xffd23f),x,y,.4)};
+function tahti(R,d){const sh=new THREE.Shape();for(let i=0;i<10;i++){const a=i/10*Math.PI*2+Math.PI/2,q=i%2?R*.52:R;sh[i?'lineTo':'moveTo'](Math.cos(a)*q,Math.sin(a)*q)}return new THREE.ExtrudeGeometry(sh,{depth:d*.4,bevelEnabled:true,bevelSize:d*.5,bevelThickness:d*.5,bevelSegments:6}).translate(0,0,-d*.2)}
+const poks=(x,y,R,c)=>{for(let i=0;i<14;i++){const a=i/14*Math.PI*2+.2,q=R*(1.05+(i%3)*.16);const o=add(new THREE.CapsuleGeometry(.05,.2,6,12),new THREE.MeshBasicMaterial({color:i%2?0xffffff:c}),x+Math.cos(a)*q,y+Math.sin(a)*q,.6,s,false);o.rotation.z=a+Math.PI/2}
+ for(let i=0;i<5;i++){const a=i*1.26+.5;const t=add(tahti(.13,.07),V(0xffd23f),x+Math.cos(a)*R*1.9,y+Math.sin(a)*R*1.75,.7);t.rotation.z=a}};
+if(huone==='raajat'){const A=[{k:[[-.75,3.3],[.75,3.3]]},{k:[[-2.7,1.95],[2.7,1.95]]},{k:[[-.28,1.5],[.28,1.5]]},{k:[[-1.3,2.5],[1.2,1.6]],j:[[-.35,.1],[1.55,1.05]],vino:.12},{lasku:.52,litistys:.9,k:[[-1.1,1.1],[1.1,1.1]],j:[[-.62,.1],[.62,.1]]},{k:[[-1.5,2.0],[1.5,2.0]],j:[[-.05,.1],[.75,.95]]}];pomppu(A[+new URLSearchParams(location.search).get('n')||0])}
+if(huone==='kupla'){pomppu({k:[[-1.5,1.55],[1.42,2.95]],vino:-.07,j:[[-.42,.05],[.62,.5]]});kupla(-2.35,1.5,.5,0xff7bd0,1);kupla(2.75,1.55,.46,0x6ff0ff);kupla(-2.0,3.0,.4,0x9dff7a);kupla(-.25,3.42,.0001,0xffffff);kupla(3.1,2.75,.36,0xff7bd0);poks(1.55,3.1,.42,0x6ff0ff)}
+if(huone==='koppari'){pomppu({k:[[-1.72,2.3],[-1.32,2.62]],vino:.13,j:[[-.6,.05],[.45,.12]]});
+ const pallo=(x,y,z,R)=>{const g=new THREE.Group();g.position.set(x,y,z);g.rotation.set(.5,.4,.3);s.add(g);const c=[0xffffff,0xff3d7f,0xffffff,0x2f7df0,0xffffff,0xffd23f];c.forEach((q,i)=>add(new THREE.SphereGeometry(R,16,32,i*Math.PI/3,Math.PI/3),V(q),0,0,0,g))};
+ pallo(-1.95,2.75,.85,.42);pallo(2.35,2.35,-1.8,.3);
+ const re=(x,y,R,o)=>add(new THREE.TorusGeometry(R,.055,12,60),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:o}),x,y,.5,s,false);re(1.75,2.2,.62,1);re(1.75,2.2,.95,.45)}
+if(huone==='lima'){pomppu({y:.55,litistys:1.06,k:[[-1.45,2.35],[1.45,2.35]],j:[[-.5,.42],[.5,.42]]});
+ const m=V(0xff3d9a),m2=V(0xffffff);const g=new THREE.Group();g.position.set(0,.38,.9);s.add(g);for(let i=-6;i<=6;i++){const o=add(new THREE.TorusGeometry(.2,.2,18,36),i%2?m2:m,i*.46,0,0,g);o.rotation.y=Math.PI/2}
+ for(const[x,z,R]of[[-2.6,1.2,.22],[-1.9,1.6,.13],[2.3,1.5,.2],[2.9,1.0,.12]]){const o=add(new THREE.SphereGeometry(R,24,18),V(0x8df04f),x,.12,z);o.scale.y=.6}}
+if(huone==='muotti'){const k=[[-1.5,2.82],[1.5,2.82]],j=[[-1.0,.1],[1.0,.1]];
+ // Seinä, jossa on asennon muotoinen aukko
+ const W=1024,HH=700,c=document.createElement('canvas');c.width=W;c.height=HH;const q=c.getContext('2d');const px=W/6.4,X=x=>W/2+x*px,Y=y=>HH-y*px-6;
+ q.fillStyle='#0d8a80';q.fillRect(0,0,W,HH);for(let i=0;i<9;i++){q.fillStyle=i%2?'#0b7f78':'#0f958b';q.fillRect(0,HH-(i+1)*78,W,78);q.fillStyle='rgba(255,255,255,.28)';q.fillRect(0,HH-(i+1)*78+9,W,10);q.fillStyle='rgba(0,40,50,.22)';q.fillRect(0,HH-i*78-12,W,12)}
+ const muoto=(l,v)=>{q.strokeStyle=q.fillStyle=v;q.lineCap='round';q.lineJoin='round';const vi=(a,b,w)=>{q.lineWidth=(w+l)*px;q.beginPath();q.moveTo(X(a[0]),Y(a[1]));q.lineTo(X(b[0]),Y(b[1]));q.stroke()};
+  q.beginPath();q.ellipse(X(0),Y(1.76),(.95+l/2)*px,(1.1+l/2)*px,0,0,7);q.fill();vi([0,2.5],[0,2.85],.5);[0,1].forEach(i=>{const s1=i?1:-1;vi([s1*.6,1.95],k[i],.6);q.beginPath();q.arc(X(k[i][0]),Y(k[i][1]+.08),(.47+l/2)*px,0,7);q.fill();vi([s1*.3,1.0],[j[i][0],.28],.7);q.beginPath();q.arc(X(j[i][0]+s1*.05),Y(.3),(.42+l/2)*px,0,7);q.fill()})};
+ muoto(.26,'#ffffff');q.globalCompositeOperation='destination-out';muoto(0,'#000');
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;const o=add(new THREE.PlaneGeometry(6.4,6.4*HH/W),new THREE.MeshPhysicalMaterial({map:t,alphaTest:.5,roughness:.35,clearcoat:.6,side:THREE.DoubleSide}),0,3.2*HH/W-.03,-.5);
+ const fr=V(0xffd23f);const y1=6.4*HH/W;for(const z of[-1,1])add(new THREE.CapsuleGeometry(.2,y1-.1,10,24),fr,z*3.25,y1/2,-.5);const oo=add(new THREE.CapsuleGeometry(.2,6.4,10,24),fr,0,y1+.02,-.5);oo.rotation.z=Math.PI/2;
+ pomppu({k,j})}
+document.getElementById('p').textContent=H.pisteet;document.getElementById('t').textContent=H.teksti;
+document.getElementById('a').style.background=`conic-gradient(#ffd23f ${H.aika*360}deg,rgba(255,255,255,.25) 0)`;
+r.render(s,cam);document.title='valmis';
+</script></html>

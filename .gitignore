@@ -1,3 +1,8 @@
 __pycache__/
 # Kuvageneraattorin raakakuvat (isot): peliin menevät vain assets/ui/*.webp
 assets/ui/raaka/
+
+# Lapsen liiketallenteet: vain tällä koneella, EI KOSKAAN GitHubiin (repo on julkinen)
+tallenteet/
+**/tallenteet/
+pomp-tallenne*.json
