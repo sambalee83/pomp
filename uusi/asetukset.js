@@ -5,7 +5,7 @@
 // Liikkeiden rajat ovat U:n kerrannaisia, joten ne toimivat eri etäisyyksillä ja eri kokoisilla pelaajilla.
 
 export const ASETUKSET = {
-  versio: '2.0.0-a1', // näkyy aloituksessa. Nosta, kun peli muuttuu.
+  versio: '2.0.0-a2', // näkyy aloituksessa. Nosta, kun peli muuttuu.
 
   kamera: {
     leveys: 1280, korkeus: 720, // pikseliä. Tunnistus käyttää pienempää kuvaa, mutta rajaus hyötyy tarkkuudesta.

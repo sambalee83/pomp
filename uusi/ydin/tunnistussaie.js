@@ -21,7 +21,10 @@ self.onmessage = async (e) => {
       self.exports = {};                       // MediaPipen paketti kirjoittaa tähän
       importScripts(m.kirjasto + '/vision_bundle.js');
       const v = self.exports, osat = await v.FilesetResolver.forVisionTasks(m.kirjasto + '/wasm');
+      // Kangas annetaan aina itse. Muuten MediaPipe päättelee selaimen nimestä, onko OffscreenCanvas käytössä, ja erehtyy
+      // esim. iPhonen Chromessa: se kutsuu document-oliota, jota säikeessä ei ole.
       const tee = (kiihdytys) => v.PoseLandmarker.createFromOptions(osat, {
+        canvas: new OffscreenCanvas(1, 1),
         baseOptions: { modelAssetPath: m.malli, delegate: kiihdytys }, runningMode: 'VIDEO', numPoses: 1,
         minPoseDetectionConfidence: m.luottamus, minPosePresenceConfidence: m.luottamus, minTrackingConfidence: m.luottamus,
       });

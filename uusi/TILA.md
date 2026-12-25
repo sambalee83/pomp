@@ -26,7 +26,7 @@ Päivitetty 25.12.2026. Ohje: `POMP-UUSIKSI.md`. Työ jatkuu tämän tiedoston v
 
 iPhonella ei ole mitattu vielä mitään.
 
-**Selaintesti (tämän koneen Edge, ei iPhone):** mittaussivun kaikki viisi kohtaa ajettu läpi. Rytmitesti antoi 251 ms, kun simuloitu viive oli noin 270 ms. Pelaajan rajaus siirtää pisteitä 0–7 px 1280 pikselin kuvassa. Läppärin nopeudet eivät kerro iPhonesta mitään.
+**Selaintesti (tämän koneen Edge, ei iPhone):** mittaussivun kaikki viisi kohtaa ajettu läpi. Rytmitesti antoi 251 ms, kun simuloitu viive oli noin 270 ms. Pelaajan rajaus siirtää pisteitä yleensä 0–7 px 1280 pikselin kuvassa, kerran ranne 21 px (MediaPipe 1.3.0). Läppärin nopeudet eivät kerro iPhonesta mitään.
 
 ## Päätökset
 
@@ -36,6 +36,7 @@ iPhonella ei ole mitattu vielä mitään.
 - **Hypyn ponnistus voi näkyä hetken kyykkynä.** Arviointi laskee sen erikseen (ponnistuskyykyt). Pelit pyytävät yhtä liikettä kerrallaan, joten se ei haittaa.
 - **Kohteet eivät saa syntyä lepäävän käden päälle**, muuten paikallaan seisovakin osuu.
 - Kädet rajataan ruudulla 16:9-alueen sisään.
+- **Säie antaa MediaPipelle aina oman kankaan** (2.0.0-a2). Muuten aloitus kaatui iPhonella virheeseen "Can't find variable: document", koska MediaPipe päättelee selaimen nimestä. Toistettu iPhone-Chromen tunnisteella, testi `testit/saie.test.mjs`. Korjausta ei ole vielä kokeiltu iPhonella.
 
 ## Avoinna
 
@@ -46,7 +47,7 @@ iPhonella ei ole mitattu vielä mitään.
 
 ## Seuraava askel
 
-1. Samin lupa viedä GitHubiin, sitten mittaukset ohjeen `uusi/KOHTA-A.md` mukaan.
+1. Samin lupa viedä korjaus 2.0.0-a2 GitHubiin, sitten mittaukset ohjeen `uusi/KOHTA-A.md` mukaan.
 2. Tallennetiedosto kansioon `tallenteet/`, sitten `node testit/arvio.mjs` ja vaihe 2.
 
 ## Komennot
