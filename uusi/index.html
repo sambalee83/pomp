@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Pomp!</title>
+<meta name="theme-color" content="#0B2F7A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pomp!">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/kuvake-180.png">
+<link rel="apple-touch-icon" href="assets/kuvake-180.png">
+<link rel="stylesheet" href="kayttoliittyma/tyyli.css">
+</head>
+<body>
+<video id="kamera" playsinline muted autoplay></video>
+<canvas id="lava"></canvas>
+<div id="kaanna"><p>Käännä puhelin vaakaan</p></div>
+<main id="ruutu"></main>
+<button id="takaisin" hidden>✕ Lopeta</button>
+<button id="kuva" hidden>Kamerakuva</button>
+<div id="mittarit" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

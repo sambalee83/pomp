@@ -1,0 +1,3 @@
+{ "name": "Pomp!", "short_name": "Pomp!", "lang": "fi", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape",
+  "background_color": "#0B2F7A", "theme_color": "#0B2F7A",
+  "icons": [{ "src": "assets/kuvake-180.png", "sizes": "180x180", "type": "image/png" }, { "src": "assets/kuvake-512.png", "sizes": "512x512", "type": "image/png" }] }

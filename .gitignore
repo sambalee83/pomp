@@ -5,4 +5,4 @@ assets/ui/raaka/
 # Lapsen liiketallenteet: vain tällä koneella, EI KOSKAAN GitHubiin (repo on julkinen)
 tallenteet/
 **/tallenteet/
-pomp-tallenne*.json
+pomp-tallen*.json
