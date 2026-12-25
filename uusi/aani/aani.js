@@ -27,7 +27,7 @@ export class Aani {
   /** Puhuu vain suomeksi: jos suomenkielistä ääntä ei ole, ollaan hiljaa. @param {string} teksti */
   puhu(teksti) {
     if (!this.suomi) return;
-    window.speechSynthesis.cancel();
+    if (window.speechSynthesis.speaking) window.speechSynthesis.cancel();   // turha peruutus voi iPhonella niellä seuraavan repliikin
     const u = new SpeechSynthesisUtterance(teksti); u.voice = this.suomi; u.lang = 'fi-FI'; u.rate = 1.05; u.pitch = 1.3;
     window.speechSynthesis.speak(u);
   }

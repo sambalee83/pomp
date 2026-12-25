@@ -26,6 +26,8 @@ Päivitetty 25.12.2026. Ohje: `POMP-UUSIKSI.md`. Työ jatkuu tämän tiedoston v
 
 iPhonella ei ole mitattu vielä mitään.
 
+**Selaintesti (tämän koneen Edge, ei iPhone):** mittaussivun kaikki viisi kohtaa ajettu läpi. Rytmitesti antoi 251 ms, kun simuloitu viive oli noin 270 ms. Pelaajan rajaus siirtää pisteitä 0–7 px 1280 pikselin kuvassa. Läppärin nopeudet eivät kerro iPhonesta mitään.
+
 ## Päätökset
 
 - **MediaPipe:** 0.10.14 oletuksena, vertailussa 1.3.0. Versio 1.4.0 ei ollut vielä kahta viikkoa vanha. Valinta tehdään iPhonen nopeustestillä.
@@ -38,6 +40,7 @@ iPhonella ei ole mitattu vielä mitään.
 ## Avoinna
 
 - Pelaajan valinta usean ihmisen joukosta: nyt tunnistus ottaa selvimmän ihmisen, ei vilkuttajaa. Tehtävä ennen porttia B.
+- iPhonen jakovalikko (Vie), laajakulmalinssi, puhe ja Koti-valikon kuvake on kokeiltu vasta koodina. Ne voi varmistaa vain iPhonella.
 - Service worker (peli ilman verkkoa) ja kirjasin Titan One: vaiheissa 3 ja 5.
 - Hävinnyt MediaPipe-versio poistetaan kohdan A jälkeen.
 
