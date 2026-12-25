@@ -229,7 +229,7 @@ export class UI {
     const r = this.nayta('asetukset', '<div class="taulu"><div class="otsikko">⚙ Asetukset</div>' +
       ryhma('kierroksenPituus', '⏱ Kierros', O.kierroksenPituus, (v) => v + ' s') +
       ryhma('vaikeus', '💪 Vaikeus', O.vaikeus, (v) => v[0].toUpperCase() + v.slice(1)) +
-      kytkin('automaattiJuoksu', '🏃 Auto-juoksu') + kytkin('aanet', '🔊 Äänet') + kytkin('puhe', '🗣 Puhe') +
+      kytkin('automaattiJuoksu', '🏃 Auto-juoksu') + kytkin('aanet', '🔊 Äänet') + kytkin('puhe', '🗣 Puhe') + kytkin('joulu', '🎅 Joulu') +
       '<div class="napit"><button class="puu iso" data-id="sulje"><span class="sisalto">' + nappiSis('✓', 'Valmis') + '</span></button></div></div>');
     r.addEventListener('click', (ev) => {
       const b = ev.target.closest('button'); if (!b) return;
@@ -239,6 +239,7 @@ export class UI {
       this.storage.tallennaAsetukset({ [g.dataset.avain]: g.dataset.avain === 'kierroksenPituus' ? Number(v) : v === 'true' ? true : v === 'false' ? false : v });
       g.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
       this.audio.soita('napsu');
+      if (this.onAsetus) this.onAsetus(this.storage.asetukset()); // main.js: heti näkyvät muutokset (jouluteema)
     });
   }
 

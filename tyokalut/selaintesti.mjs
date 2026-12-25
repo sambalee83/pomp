@@ -2,7 +2,7 @@
 // Käynnistä ensin: python -m http.server <PORTTI> --bind 127.0.0.1   ja
 //   msedge --headless=new --use-angle=swiftshader --enable-unsafe-swiftshader --remote-debugging-port=<CDP> --user-data-dir=<oma kansio> about:blank
 // Käyttö: CDP_PORT=<CDP> node tyokalut/selaintesti.mjs <url> <kuvien-etuliite> '[{"wait":8000,"shot":"nimi"},{"down":"Space"},{"up":"Space"},{"eval":"pomp.mode"}]'
-// Askel: wait (ms ENSIN), down/up (näppäin), mouse [x,y], click [x,y] (hiiren painallus), eval (lauseke), shot (kuva). Huom: headless piirtää ilman näytönohjainta, joten fps on pieni.
+// Askel: wait (ms ENSIN), until (odota kunnes lauseke on tosi), down/up (näppäin), mouse [x,y], click [x,y] (hiiren painallus), eval (lauseke), shot (kuva). Huom: headless piirtää ilman näytönohjainta, joten fps on pieni.
 import fs from 'fs';
 const [,, url, out, progJson] = process.argv;
 const prog = JSON.parse(progJson);
@@ -25,6 +25,11 @@ await send('Page.navigate', { url });
 const codes = { ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, KeyR: 82, KeyP: 80, KeyH: 72, Space: 32 };
 for (const step of prog) {
   if (step.wait) await sleep(step.wait);
+  if (step.until) { // odota, kunnes lauseke on tosi (nopeampi kuin kiinteä odotus), enintään step.max ms
+    const loppu = Date.now() + (step.max || 20000); let ok = false;
+    while (!ok && Date.now() < loppu) { const r = await send('Runtime.evaluate', { expression: step.until, returnByValue: true, awaitPromise: true }); ok = !!r.result?.result?.value; if (!ok) await sleep(100); }
+    if (!ok) console.log('AIKARAJA', step.until);
+  }
   if (step.down) await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', code: step.down, key: step.down, windowsVirtualKeyCode: codes[step.down] });
   if (step.up) await send('Input.dispatchKeyEvent', { type: 'keyUp', code: step.up, key: step.up, windowsVirtualKeyCode: codes[step.up] });
   if (step.mouse) await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: step.mouse[0], y: step.mouse[1] });

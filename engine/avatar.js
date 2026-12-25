@@ -9,6 +9,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { LM } from './pose.js';
+import { pueJoulu } from './joulu.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0), RIGHT = V(1, 0, 0);
@@ -92,7 +93,15 @@ export class Avatar {
     for (const n of ['Jalkatera_O', 'Jalkatera_V']) this.footDir[n] = UP.clone().applyQuaternion(this.bones[n].getWorldQuaternion(q));
     // Häntä piiloon: hännän luu kutistetaan (malli ja luuranko pysyvät ennallaan, config hahmo.hanta)
     if (!H.hanta) this.bones.Hanta.scale.setScalar(1e-4);
+    this.jouluvaatteet = pueJoulu(this.bones);
+    this.joulu(this.jouluPaalla);
     this.ready = true;
+  }
+
+  // Jouluteema päälle tai pois (asetuksista)
+  joulu(paalla) {
+    this.jouluPaalla = paalla;
+    for (const o of this.jouluvaatteet || []) o.visible = !!paalla;
   }
 
   // Hyppy: loikka ja venytys. Laskeutuminen: litistys.

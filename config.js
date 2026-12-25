@@ -6,7 +6,7 @@
 // Esimerkki: hyppy.kynnys 0.30 = lantion pitää nousta 30 % hartialeveydestä (noin 8–9 cm).
 
 export const CONFIG = {
-  versio: '0.8.0 (keilailu)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
+  versio: '0.8.1 (joulu)', // näkyy aloitusruudun alareunassa. Nosta aina kun muutat jotain.
 
   kamera: {
     oletus: 'environment', // 'environment' = takakamera, 'user' = etukamera
@@ -70,6 +70,7 @@ export const CONFIG = {
   // Vanhempien asetusten oletukset (tallentuvat selaimeen)
   asetukset: {
     kierroksenPituus: 75, vaikeus: 'normaali', automaattiJuoksu: true, aanet: true, puhe: true,
+    joulu: true, // tonttulakki ja kaulahuivi hahmolle. Tammikuussa false (tai pelin asetuksista Joulu: Pois).
   },
 
   // Testikentän tehomittari: vihreä kun tavoite täyttyy, punainen kun ei

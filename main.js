@@ -29,6 +29,8 @@ const avatar = new Avatar(CONFIG, world.content);
 const storage = new Storage(CONFIG);
 const audio = new Audio(CONFIG, () => storage.asetukset());
 const ui = new UI(CONFIG, { audio, storage });
+avatar.joulu(storage.asetukset().joulu);
+ui.onAsetus = (a) => avatar.joulu(a.joulu);
 avatar.load(CONFIG.hahmo.tiedosto).catch((err) => { console.error(err); message('Hahmon lataus epäonnistui.', err.message, true); });
 
 // Päällyskerros: korkeus on aina 720 yksikköä, leveys venyy näytön muodon mukaan (16:9 -> 1280).
